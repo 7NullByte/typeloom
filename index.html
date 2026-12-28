@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typeloom: animated text for your README</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px}h1{font-size:2.4rem;margin:0}
+.box{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-top:16px}
+#preview{display:block;max-width:100%;margin:auto;min-height:60px}
+#fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:.85rem;text-transform:capitalize}
+input,select,textarea,button{font:inherit;color:inherit;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:8px;min-width:0;box-sizing:border-box}
+textarea{width:100%}button{cursor:pointer;background:#238636;margin-top:8px}
+</style></head><body><main>
+<h1>Typeloom</h1><p>Animated text for your README. Write, pick a look, copy one line.</p>
+<div class="box"><img id="preview" alt="Preview"></div>
+<div class="box"><label>Text, one line each<textarea id="lines" rows="4">Building Digital Experiences
+Backend &amp; System Architecture
+Turning Ideas Into Reality
+Think. Build. Improve</textarea></label></div>
+<div class="box" id="fields"></div>
+<div class="box"><textarea id="code" rows="4" readonly aria-label="Code"></textarea><button id="copy" type="button">Copy code</button></div>
+</main><script>
+const $ = id => document.getElementById(id);
+const FIELDS = { effect: ["type","fade","slide","wave","glitch"], frame: ["none","terminal","card"], theme: ["dark","light","matrix","ocean","sunset","candy"],
+  font: ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","VT323","Press Start 2P"], cursor: ["bar","block","line","none"],
+  multiline: ["false","true"], center: ["true","false"], color: "ffffff or ff79c6,7fdbff", background: "none or 0d1117", size: "26", width: "800", height: "auto", duration: "2000", pause: "1000" };
+let timer;
+for (const [name, value] of Object.entries(FIELDS)) {
+  const label = document.createElement("label"), input = document.createElement(Array.isArray(value) ? "select" : "input");
+  if (Array.isArray(value)) value.forEach(v => input.add(new Option(v))); else input.placeholder = value;
+  input.id = name; label.append(name, input); $("fields").append(label);
+}
+function update() {
+  const p = new URLSearchParams({ lines: $("lines").value.split("\n").filter(Boolean).join(";"), vCenter: "true" });
+  for (const name in FIELDS) if ($(name).value) p.set(name, $(name).value);
+  const url = `${location.origin}/api/type?${p}`;
+  $("preview").src = url; $("code").value = `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>`;
+}
+document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 300); });
+$("copy").onclick = () => navigator.clipboard.writeText($("code").value).then(() => $("copy").textContent = "Copied", () => $("code").select());
+$("size").value = 26; $("width").value = 800; update();
+</script></body></html>
