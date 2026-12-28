@@ -1,42 +1,95 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Typeloom: animated text for your README</title>
+<title>Typeloom: animated text and badges for your README</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,sans-serif}
-main{max-width:860px;margin:auto;padding:24px 16px}h1{font-size:2.4rem;margin:0}
-.box{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-top:16px}
-#preview{display:block;max-width:100%;margin:auto;min-height:60px}
-#fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-label{display:grid;gap:4px;font-size:.85rem;text-transform:capitalize}
-input,select,textarea,button{font:inherit;color:inherit;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:8px;min-width:0;box-sizing:border-box}
-textarea{width:100%}button{cursor:pointer;background:#238636;margin-top:8px}
+:root{color-scheme:dark;--bg:#0b0e17;--panel:#141926;--line:#283047;--soft:#97a0bb;--a:#8b5cf6;--b:#22d3ee}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 400px at 50% -80px,#2a1c5e,transparent),var(--bg);color:#eef1fb;font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:40px 16px}header{text-align:center}
+h1{font-size:clamp(2.6rem,8vw,4.4rem);margin:0;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:40px 0 4px}p{color:var(--soft);margin:4px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+#stage{position:sticky;top:8px;z-index:2;background:#05070d}#preview{display:block;max-width:100%;margin:auto;min-height:56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--soft);text-transform:capitalize}
+input,select,textarea,button{font:inherit;color:#eef1fb;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0;width:100%}
+button{width:auto;cursor:pointer}button:hover,[aria-pressed=true]{border-color:var(--b)}
+[aria-pressed=true]{background:#1d2a4a}.go{background:linear-gradient(90deg,var(--a),#0891b2);border:0;font-weight:600;margin-top:10px}
+textarea[readonly]{font:13px/1.5 ui-monospace,monospace}#row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:48px;align-items:center}
 </style></head><body><main>
-<h1>Typeloom</h1><p>Animated text for your README. Write, pick a look, copy one line.</p>
-<div class="box"><img id="preview" alt="Preview"></div>
-<div class="box"><label>Text, one line each<textarea id="lines" rows="4">Building Digital Experiences
-Backend &amp; System Architecture
-Turning Ideas Into Reality
-Think. Build. Improve</textarea></label></div>
-<div class="box" id="fields"></div>
-<div class="box"><textarea id="code" rows="4" readonly aria-label="Code"></textarea><button id="copy" type="button">Copy code</button></div>
+<header><h1>Typeloom</h1><p>Animated text and badges for your README. Pick, preview, copy.</p></header>
+
+<h2>Animated text</h2>
+<div class="box" id="stage"><img id="preview" alt="Preview"></div>
+<div class="chips" id="examples"></div>
+<div class="box"><label>Text, one line each<textarea id="lines" rows="4"></textarea></label>
+<p>Effect</p><div class="chips" id="effects"></div><p>Theme</p><div class="chips" id="themes"></div></div>
+<div class="box grid" id="fields"></div>
+<div class="box"><textarea id="code" rows="4" readonly aria-label="Text code"></textarea><button class="go" id="copy" type="button">Copy code</button> <button class="go" id="save" type="button">Download SVG</button></div>
+
+<h2>Badges</h2><p>Drawn by <a href="https://sigilry.vercel.app" style="color:var(--b)">Sigilry</a>. Click to add, click again to remove.</p>
+<div class="box"><div class="chips" id="techs"></div><input id="other" placeholder="Any other logo name, then Enter (for example spotify)" aria-label="Other logo"></div>
+<div class="box grid"><label>style<select id="bstyle"><option>icon</option><option>icon-pixel</option><option>sigil</option><option>flat</option><option>pill</option><option>keycap</option><option>neon</option></select></label>
+<label>height<input id="bheight" type="number" value="48" min="16" max="200"></label><label>background<select id="bback"><option>default</option><option>none</option></select></label></div>
+<div class="box"><div id="row"></div><textarea id="bcode" rows="5" readonly aria-label="Badge code"></textarea><button class="go" id="bcopy" type="button">Copy badges</button></div>
 </main><script>
 const $ = id => document.getElementById(id);
-const FIELDS = { effect: ["type","fade","slide","wave","glitch"], frame: ["none","terminal","card"], theme: ["dark","light","matrix","ocean","sunset","candy"],
-  font: ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","VT323","Press Start 2P"], cursor: ["bar","block","line","none"],
-  multiline: ["false","true"], center: ["true","false"], color: "ffffff or ff79c6,7fdbff", background: "none or 0d1117", size: "26", width: "800", height: "auto", duration: "2000", pause: "1000" };
-let timer;
+const EFFECTS = ["type","fade","slide","drop","scan","wave","glitch","neon","rainbow"];
+const THEMES = ["dark","light","matrix","ocean","sunset","candy","dracula","nord","gold","lava","mint","rose","violet","paper"];
+const FIELDS = { frame: ["none","terminal","window","card","glow"], font: ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","Source Code Pro","Roboto Mono","Courier Prime","Ubuntu Mono","VT323","Press Start 2P"],
+  cursor: ["bar","block","line","none"], multiline: ["false","true"], center: ["true","false"], repeat: ["true","false"], color: "ff79c6,7fdbff", background: "none or 0d1117", title: "readme.md", size: "26", width: "800", height: "auto", duration: "2000", pause: "1000" };
+const EXAMPLES = {
+  "Portfolio": ["Building Digital Experiences\nBackend & System Architecture\nTurning Ideas Into Reality\nThink. Build. Improve", { effect: "type", theme: "dark", color: "a78bfa" }],
+  "Terminal": ["$ whoami\n> full stack developer\n$ npm run build\n> done in 2s", { effect: "type", theme: "matrix", frame: "terminal", multiline: "true", center: "false" }],
+  "Neon sign": ["OPEN FOR WORK", { effect: "neon", theme: "candy", frame: "glow", font: "Press Start 2P" }],
+  "Gradient": ["Hello, I am NullByte", { effect: "scan", color: "8b5cf6,22d3ee", size: "36" }],
+  "Window": ["Code. Coffee. Repeat.", { effect: "wave", theme: "dracula", frame: "window" }] };
+const TECHS = "javascript typescript python lua rust go java csharp cpp php html css react vue svelte nextjs node docker kubernetes git github linux postgres mongodb redis figma photoshop illustrator indesign adobecc oracle ovh vercel cloudflare".split(" ");
+let effect = "type", theme = "dark", timer, picked = ["javascript","typescript","python","rust","node","git"];
+
+function chip(parent, text, on) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = on; $(parent).append(b); return b; }
+function mark(parent, value) { for (const b of $(parent).children) b.setAttribute("aria-pressed", b.textContent === value); }
+for (const name of EFFECTS) chip("effects", name, () => { effect = name; update(); });
+for (const name of THEMES) chip("themes", name, () => { theme = name; update(); });
 for (const [name, value] of Object.entries(FIELDS)) {
   const label = document.createElement("label"), input = document.createElement(Array.isArray(value) ? "select" : "input");
   if (Array.isArray(value)) value.forEach(v => input.add(new Option(v))); else input.placeholder = value;
   input.id = name; label.append(name, input); $("fields").append(label);
 }
-function update() {
-  const p = new URLSearchParams({ lines: $("lines").value.split("\n").filter(Boolean).join(";"), vCenter: "true" });
-  for (const name in FIELDS) if ($(name).value) p.set(name, $(name).value);
-  const url = `${location.origin}/api/type?${p}`;
-  $("preview").src = url; $("code").value = `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>`;
+function load([text, set]) {
+  for (const [name, value] of Object.entries(FIELDS)) $(name).value = Array.isArray(value) ? value[0] : "";
+  $("size").value = 26; $("width").value = 800; $("lines").value = text; effect = "type"; theme = "dark";
+  for (const [k, v] of Object.entries(set)) { if (k === "effect") effect = v; else if (k === "theme") theme = v; else $(k).value = v; }
+  update();
 }
-document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 300); });
-$("copy").onclick = () => navigator.clipboard.writeText($("code").value).then(() => $("copy").textContent = "Copied", () => $("code").select());
-$("size").value = 26; $("width").value = 800; update();
+for (const [name, example] of Object.entries(EXAMPLES)) chip("examples", name, () => load(example));
+const textUrl = () => {
+  const p = new URLSearchParams({ lines: $("lines").value.split("\n").filter(Boolean).join(";"), effect, theme, vCenter: "true" });
+  for (const name in FIELDS) if ($(name).value) p.set(name, $(name).value);
+  return `${location.origin}/api/type?${p}`;
+};
+const img = (url, alt) => `<img src="${url.replaceAll("&", "&amp;")}" alt="${alt}"/>`;
+function update() { mark("effects", effect); mark("themes", theme); $("preview").src = textUrl(); $("code").value = img(textUrl(), "Typing SVG"); }
+for (const id of ["lines", "fields"]) $(id).oninput = () => { clearTimeout(timer); timer = setTimeout(update, 300); };
+
+const badgeUrl = id => {
+  const p = new URLSearchParams({ preset: id, style: $("bstyle").value, height: $("bheight").value || 48 });
+  if ($("bback").value === "none") p.set("background", "none");
+  return `https://sigilry.vercel.app/api/badge?${p}`;
+};
+function badges() {
+  for (const b of $("techs").children) b.setAttribute("aria-pressed", picked.includes(b.textContent));
+  $("row").replaceChildren(...picked.map(id => { const i = new Image(); i.src = badgeUrl(id); i.alt = id; i.height = Math.min(+$("bheight").value || 48, 96); return i; }));
+  $("bcode").value = picked.map(id => img(badgeUrl(id), id)).join("\n");
+}
+const toggle = id => { picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id]; badges(); };
+for (const id of TECHS) chip("techs", id, () => toggle(id));
+$("other").onkeydown = e => { const id = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ""); if (e.key === "Enter" && id) { if (!picked.includes(id)) toggle(id); e.target.value = ""; } };
+for (const id of ["bstyle", "bheight", "bback"]) $(id).oninput = badges;
+const copy = (button, box) => $(button).onclick = () => navigator.clipboard.writeText($(box).value).then(() => { const b = $(button), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1500); }, () => $(box).select());
+copy("copy", "code"); copy("bcopy", "bcode");
+$("save").onclick = async () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await (await fetch(textUrl())).blob()); a.download = "typeloom.svg"; a.click();
+};
+load(EXAMPLES.Portfolio); badges();
 </script></body></html>

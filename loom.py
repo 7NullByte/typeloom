@@ -6,11 +6,13 @@ from urllib.parse import parse_qs, quote
 from urllib.request import Request, urlopen
 
 # name: width of one character as a share of the font size (all monospace, so typing stays exact)
-FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "VT323": .5, "Press Start 2P": 1.0}
-EFFECTS = ("type", "fade", "slide", "wave", "glitch")
-FRAMES = ("none", "terminal", "card")
+FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0}
+EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "glitch", "neon", "rainbow")
+FRAMES = ("none", "terminal", "window", "card", "glow")
 THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix": ("39ff14", "001400"),
-          "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233")}
+          "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
+          "dracula": ("bd93f9", "282a36"), "nord": ("88c0d0", "2e3440"), "gold": ("ffd166", "1c1500"), "lava": ("ff6b6b", "2b0a0a"),
+          "mint": ("5eead4", "06281f"), "rose": ("fda4af", "3a0d1f"), "violet": ("a78bfa", "17102e"), "paper": ("3b2f2f", "f5efe0")}
 
 def number(q, key, default, low, high):
     try:
@@ -57,7 +59,7 @@ def render(query, embed=True):
     pause = number(q, "pause", 1000, 0, 20000) / 1000
     keep = q.get("multiline") == "true"
     loop = q.get("repeat") != "false"
-    top = 28 if frame == "terminal" else 0
+    top = 28 if frame in ("terminal", "window") else 0
     row = round(size * 1.5)
     height = number(q, "height", (row * len(lines) if keep else row) + 20 + top, 20, 800)
     ink = [colour(c) for c in (q.get("color") or theme[0]).split(",")][:8]
@@ -115,6 +117,18 @@ def render(query, embed=True):
         alpha = animate("opacity", [(0, 0), (start, 0), (start + fade, 1), *out])
         if effect == "slide":
             text = text.replace("</text>", animate("y", [(0, y + size), (start, y + size), (start + fade, y)]) + "</text>")
+        elif effect == "drop":
+            text = text.replace("</text>", animate("y", [(0, y - size), (start, y - size), (start + fade, y)]) + "</text>")
+        elif effect == "scan":
+            defs += (f'<clipPath id="c{n}"><rect x="{x:g}" y="{y - size:g}" height="{size * 1.4:g}" width="0">'
+                     f'{animate("width", [(0, 0), (start, 0), (start + typing, long)])}</rect></clipPath>')
+            text = f'<g clip-path="url(#c{n})">{text}</g>'
+        elif effect == "neon":
+            text = (f'<g style="filter:drop-shadow(0 0 4px {ink[0]}) drop-shadow(0 0 10px {ink[-1]})">{text}'
+                    '<animate attributeName="opacity" values="1;.55;1;1;.8;1" dur="2.4s" repeatCount="indefinite"/></g>')
+        elif effect == "rainbow":
+            text = text.replace("</text>", '<animate attributeName="fill" values="#ff5555;#ffb86c;#f1fa8c;#50fa7b;#8be9fd;#bd93f9;#ff5555" '
+                                'dur="5s" repeatCount="indefinite"/></text>')
         elif effect == "wave":
             text = "".join(
                 f'<text x="{x + i * cw:g}" y="{y:g}" fill="{paint}">{escape(c)}<animate attributeName="y" values="{y:g};{y - size / 4:g};{y:g}" '
@@ -131,8 +145,14 @@ def render(query, embed=True):
         stops = "".join(f'<stop offset="{i / (len(ink) - 1):g}" stop-color="{c}"/>' for i, c in enumerate(ink))
         defs += f'<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" x2="{width}">{stops}</linearGradient>'
     back = "" if background == "none" else f'<rect width="{width}" height="{height}" rx="{0 if frame == "none" else 10}" fill="{colour(background)}"/>'
-    if frame == "terminal":
+    if frame in ("terminal", "window"):
         back += "".join(f'<circle cx="{18 + i * 18}" cy="15" r="5" fill="{c}"/>' for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f")))
+    if frame == "window":
+        back += (f'<text x="{width / 2:g}" y="19" text-anchor="middle" fill="#8b949e" style="font-size:12px">{escape((q.get("title") or "readme.md")[:40])}</text>'
+                 f'<rect y="28" width="{width}" height="1" fill="#8b949e" opacity=".3"/>')
+    if frame == "glow":
+        back += (f'<rect x="3" y="3" width="{width - 6}" height="{height - 6}" rx="10" fill="none" stroke="{ink[-1]}" stroke-width="2" '
+                 f'style="filter:drop-shadow(0 0 5px {ink[-1]})"/>')
     if frame == "card":
         back += f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="10" fill="none" stroke="{ink[-1]}" stroke-width="2"/>'
     css = font_css(font, weight, "".join(sorted(set("".join(lines))))) if embed else ""
