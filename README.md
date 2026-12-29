@@ -2,7 +2,11 @@
 
 <img src="docs/banner.svg" alt="Typeloom: animated text for your README"/>
 
+<<<<<<< HEAD
 **[Open the builder](https://typeloom.vercel.app)** · [Effects](#effects) · [Parameters](#parameters)
+=======
+**[Open the builder](https://typeloom-eight.vercel.app/)** · [Effects](#effects) · [Parameters](#parameters)
+>>>>>>> eecdd9be1c0e3c459212636251dfd5f23ad5bb23
 
 </div>
 
@@ -15,7 +19,7 @@
 ## ![Quick start](docs/title-quick-start.svg)
 
 ```markdown
-![Typing SVG](https://typeloom.vercel.app/api/type?lines=Hello;World&center=true&width=600&color=8b5cf6)
+![Typing SVG](https://typeloom-eight.vercel.app/api/type?lines=Hello;World&center=true&width=600&color=8b5cf6)
 ```
 
 <a id="effects"></a>
