@@ -2,88 +2,36 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typeloom: animated text for your README</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#0b0e17;--panel:#141926;--line:#283047;--soft:#97a0bb;--a:#8b5cf6;--b:#22d3ee}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 400px at 50% -80px,#2a1c5e,transparent),var(--bg);color:#eef1fb;font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
-main{max-width:1120px;margin:auto;padding:40px 16px}header{text-align:center}
-h1{font-size:clamp(2.6rem,8vw,4.4rem);margin:0;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{margin:40px 0 4px}p{color:var(--soft);margin:4px 0}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
-#app{display:grid;gap:16px}aside{order:-1}#stage{background:#05070d;min-height:140px;display:grid;place-items:center}
-@media(min-width:860px){#app{grid-template-columns:1fr 1fr;align-items:start}aside{order:0;position:sticky;top:12px}}
-h2{font-size:1.1rem;margin:0 0 10px!important}summary{cursor:pointer;font-weight:600}details .grid{margin-top:12px}
-#effects{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#effects button{padding:6px}#effects img{display:block;width:100%}#preview{display:block;max-width:100%;margin:auto;min-height:56px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-label{display:grid;gap:4px;font-size:.85rem;color:var(--soft);text-transform:capitalize}
-input,select,textarea,button{font:inherit;color:#eef1fb;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0;width:100%}
-button{width:auto;cursor:pointer}button:hover,[aria-pressed=true]{border-color:var(--b)}
-[aria-pressed=true]{background:#1d2a4a}.go{background:linear-gradient(90deg,var(--a),#0891b2);border:0;font-weight:600;margin-top:10px}
-textarea[readonly]{font:13px/1.5 ui-monospace,monospace}#row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:48px;align-items:center}
-</style></head><body><main>
-<header><h1>Typeloom</h1><p>Animated text for your README. Pick, preview, copy.</p></header>
-
-<div class="chips" id="examples" style="justify-content:center;margin-top:24px"></div>
-<div id="app">
-<section>
-  <div class="box"><h2>1. Write</h2><textarea id="lines" rows="5" aria-label="Text, one line each"></textarea><p>One line of text per row.</p></div>
-  <div class="box"><h2>2. Pick an effect</h2><div id="effects"></div></div>
-  <div class="box"><h2>3. Pick colors</h2><div class="chips" id="themes"></div></div>
-  <details class="box"><summary>More settings</summary><div class="grid" id="fields"></div></details>
-</section>
-<aside>
-  <div class="box" id="stage"><img id="preview" alt="Preview"></div>
-  <div class="box"><h2>4. Copy</h2><select id="format" aria-label="Code format"><option>Markdown</option><option>HTML</option><option>URL</option></select>
-  <textarea id="code" rows="6" readonly aria-label="Code"></textarea><button class="go" id="copy" type="button">Copy code</button> <button class="go" id="save" type="button">Download SVG</button></div>
-</aside>
-</div>
-</main><script>
-const $ = id => document.getElementById(id);
-const EFFECTS = ["type","fade","slide","drop","scan","wave","glitch","neon","rainbow"];
-const THEMES = ["dark","light","matrix","ocean","sunset","candy","dracula","nord","gold","lava","mint","rose","violet","paper"];
-const FIELDS = { frame: ["none","terminal","window","card","glow"], font: ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","Source Code Pro","Roboto Mono","Courier Prime","Ubuntu Mono","VT323","Press Start 2P"],
-  cursor: ["bar","block","line","none"], multiline: ["false","true"], center: ["true","false"], repeat: ["true","false"], color: "ff79c6,7fdbff", background: "none or 0d1117", title: "readme.md", size: "26", width: "800", height: "auto", duration: "2000", pause: "1000" };
-const EXAMPLES = {
-  "Portfolio": ["Building Digital Experiences\nBackend & System Architecture\nTurning Ideas Into Reality\nThink. Build. Improve", { effect: "type", theme: "dark", color: "a78bfa" }],
-  "Terminal": ["$ whoami\n> full stack developer\n$ npm run build\n> done in 2s", { effect: "type", theme: "matrix", frame: "terminal", multiline: "true", center: "false" }],
-  "Neon sign": ["OPEN FOR WORK", { effect: "neon", theme: "candy", frame: "glow", font: "Press Start 2P" }],
-  "Gradient": ["Hello, I am NullByte", { effect: "scan", color: "8b5cf6,22d3ee", size: "36" }],
-  "Window": ["Code. Coffee. Repeat.", { effect: "wave", theme: "dracula", frame: "window" }] };
-let effect = "type", theme = "dark", timer;
-
-function chip(parent, text, on) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = on; $(parent).append(b); return b; }
-function mark(parent, value) { for (const b of $(parent).children) b.setAttribute("aria-pressed", b.textContent === value); }
-for (const name of EFFECTS) {
-  const b = chip("effects", name, () => { effect = name; update(); }), i = new Image();
-  i.src = `/api/type?lines=Hello&width=160&size=20&center=true&vCenter=true&color=a78bfa&effect=${name}`; i.alt = ""; b.prepend(i);
-}
-for (const name of THEMES) chip("themes", name, () => { theme = name; $("color").value = ""; $("background").value = ""; update(); });
-for (const [name, value] of Object.entries(FIELDS)) {
-  const label = document.createElement("label"), input = document.createElement(Array.isArray(value) ? "select" : "input");
-  if (Array.isArray(value)) value.forEach(v => input.add(new Option(v))); else input.placeholder = value;
-  input.id = name; label.append(name, input); $("fields").append(label);
-}
-function load([text, set]) {
-  for (const [name, value] of Object.entries(FIELDS)) $(name).value = Array.isArray(value) ? value[0] : "";
-  $("size").value = 26; $("width").value = 800; $("lines").value = text; effect = "type"; theme = "dark";
-  for (const [k, v] of Object.entries(set)) { if (k === "effect") effect = v; else if (k === "theme") theme = v; else $(k).value = v; }
-  update();
-}
-for (const [name, example] of Object.entries(EXAMPLES)) chip("examples", name, () => load(example));
-const textUrl = () => {
-  const p = new URLSearchParams({ lines: $("lines").value.split("\n").filter(Boolean).join(";"), effect, theme, vCenter: "true" });
-  for (const name in FIELDS) if ($(name).value) p.set(name, $(name).value);
-  return `${location.origin}/api/type?${p}`;
-};
-const img = (url, alt) => `<img src="${url.replaceAll("&", "&amp;")}" alt="${alt}"/>`;
-function update() { mark("effects", effect); mark("themes", theme); $("preview").src = textUrl(); const format = $("format").value, url = textUrl();
-  $("code").value = format === "URL" ? url : format === "HTML" ? img(url, "Typing SVG") : `![Typing SVG](${url})`; }
-for (const id of ["lines", "fields"]) $(id).oninput = () => { clearTimeout(timer); timer = setTimeout(update, 300); };
-
-const copy = (button, box) => $(button).onclick = () => navigator.clipboard.writeText($(box).value).then(() => { const b = $(button), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1500); }, () => $(box).select());
-copy("copy", "code");
-$("save").onclick = async () => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(await (await fetch(textUrl())).blob()); a.download = "typeloom.svg"; a.click();
-};
-$("format").onchange = update;
-load(EXAMPLES.Portfolio);
-</script></body></html>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><b>Typeloom</b><span>Animated text for your README</span><button id="random" type="button">Surprise me</button><button id="reset" type="button">Reset</button></header>
+<main>
+  <section id="editor">
+    <nav id="tabs" role="tablist"><button data-tab="text">Text</button><button data-tab="effect">Effect</button><button data-tab="colors">Colors</button><button data-tab="layout">Layout</button><button data-tab="saved">Saved</button></nav>
+    <div class="panel" data-panel="text">
+      <label>One line of text per row<textarea id="lines" rows="6"></textarea></label>
+      <p>Start from an example</p><div class="chips" id="examples"></div>
+      <label>Or paste an existing typing SVG link<input id="import" placeholder="https://readme-typing-svg.demolab.com?lines=…"></label>
+    </div>
+    <div class="panel" data-panel="effect"><div class="cards" id="effects"></div><div class="grid" id="motion"></div></div>
+    <div class="panel" data-panel="colors">
+      <p>Theme</p><div class="chips" id="themes"></div>
+      <p>Your own text color (add a second one for a gradient)</p>
+      <div class="chips"><input type="color" id="c1" value="#8b5cf6" aria-label="First color"><input type="color" id="c2" value="#22d3ee" aria-label="Second color"><button type="button" id="solid">Use first</button><button type="button" id="blend">Use gradient</button></div>
+      <div class="grid" id="paint"></div>
+    </div>
+    <div class="panel" data-panel="layout"><div class="grid" id="layout"></div></div>
+    <div class="panel" data-panel="saved"><button type="button" class="go" id="keep">Save current design</button><div id="designs"></div></div>
+  </section>
+  <aside>
+    <div id="stage" class="dark"><img id="preview" alt="Preview"></div>
+    <div class="chips"><button type="button" data-stage="dark">Dark page</button><button type="button" data-stage="light">Light page</button><button type="button" id="replay">Replay</button></div>
+    <div class="chips" id="formats"><button type="button">Markdown</button><button type="button">HTML</button><button type="button">URL</button></div>
+    <textarea id="code" rows="6" readonly aria-label="Code"></textarea>
+    <div class="chips"><button type="button" class="go" id="copy">Copy code</button><button type="button" id="save">Download SVG</button></div>
+    <p>Tip: Ctrl + Enter copies the code.</p>
+  </aside>
+</main>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>

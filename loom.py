@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 # name: width of one character as a share of the font size (all monospace, so typing stays exact)
 FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0}
-EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "glitch", "neon", "rainbow")
+EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow")
 FRAMES = ("none", "terminal", "window", "card", "glow")
 THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix": ("39ff14", "001400"),
           "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
@@ -84,7 +84,7 @@ def render(query, embed=True):
     defs, body = "", ""
     for n, line in enumerate(lines):
         long = len(line) * cw
-        x = (width - long) / 2 if q.get("center") == "true" else 10
+        x = (width - long) / 2 if q.get("center") == "true" else width - long - 10 if q.get("align") == "right" else 10
         if keep:
             y = top + 10 + row * n + size
         else:
@@ -129,6 +129,11 @@ def render(query, embed=True):
         elif effect == "rainbow":
             text = text.replace("</text>", '<animate attributeName="fill" values="#ff5555;#ffb86c;#f1fa8c;#50fa7b;#8be9fd;#bd93f9;#ff5555" '
                                 'dur="5s" repeatCount="indefinite"/></text>')
+        elif effect == "bounce":
+            text = (f'<g>{text}<animateTransform attributeName="transform" type="translate" values="0 0;0 {-size / 3:g};0 0;0 {-size / 9:g};0 0" '
+                    'dur="1.4s" repeatCount="indefinite"/></g>')
+        elif effect == "blink":
+            text = f'<g>{text}<animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/></g>'
         elif effect == "wave":
             text = "".join(
                 f'<text x="{x + i * cw:g}" y="{y:g}" fill="{paint}">{escape(c)}<animate attributeName="y" values="{y:g};{y - size / 4:g};{y:g}" '
