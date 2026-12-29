@@ -87,5 +87,3 @@ python tools/serve.py   # http://localhost:8000
 python -m unittest
 python tools/make_docs.py   # rebuild the README images
 ```
-
-Deploy: import the repo on Vercel, no settings needed.
