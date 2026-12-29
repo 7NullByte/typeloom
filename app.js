@@ -2,7 +2,6 @@ const $ = id => document.getElementById(id);
 const EFFECTS = ["type","fade","slide","drop","scan","wave","bounce","blink","glitch","neon","rainbow","assemble","rain","domino","decode","split","laser","liquid","stitch","echo","shimmer"];
 const THEMES = ["dark","light","matrix","ocean","sunset","candy","dracula","nord","gold","lava","mint","rose","violet","paper"];
 const FONTS = ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","Source Code Pro","Roboto Mono","Courier Prime","Ubuntu Mono","VT323","Press Start 2P"];
-// a list is a dropdown, [min, max, default] is a slider, a string is a text box
 const GROUPS = {
   motion: { duration: [200, 8000, 2000], pause: [0, 5000, 1000], cursor: ["bar","block","line","none"], repeat: ["true","false"], multiline: ["false","true"] },
   paint: { color: "8b5cf6,22d3ee", background: "none or 0d1117", frame: ["none","terminal","window","card","glow","crt","hud","orbit","ants","marquee","circuit","blueprint","aurora","equalizer"], title: "readme.md" },
@@ -107,7 +106,6 @@ $("save").onclick = async () => {
   a.click();
 };
 
-// saved designs stay in this browser only
 let saved = [];
 try { saved = JSON.parse(localStorage.getItem("typeloom")) || []; } catch {}
 function designs() {
@@ -124,7 +122,6 @@ $("keep").onclick = () => { saved.unshift({ ...state }); saved = saved.slice(0, 
 
 open("text"); load(EXAMPLES.Portfolio); designs();
 
-// Hero: a shuttle weaves the name, row by row, across warp threads that bend away from the pointer
 (() => {
   const canvas = $("loom"), g = canvas.getContext("2d");
   const G = { T: [31,4,4,4,4,4,4], Y: [17,17,10,4,4,4,4], P: [30,17,17,30,16,16,16], E: [31,16,16,30,16,16,31], L: [16,16,16,16,16,16,31], O: [14,17,17,17,17,17,14], M: [17,27,21,21,17,17,17] };
