@@ -7,8 +7,15 @@ from urllib.request import Request, urlopen
 
 # name: width of one character as a share of the font size (all monospace, so typing stays exact)
 FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0}
-EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow")
-FRAMES = ("none", "terminal", "window", "card", "glow")
+EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow",
+           "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer")
+FRAMES = ("none", "terminal", "window", "card", "glow",
+          "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer")
+# extra room (sides, top and bottom) so text never touches a frame
+PAD = {"crt": (14, 10), "hud": (22, 10), "orbit": (10, 6), "ants": (10, 6), "marquee": (24, 18),
+       "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18)}
+SCRAMBLE = "#$%&*+<>?/=01XZ"
+PER_LETTER = ("assemble", "rain", "domino", "decode")
 THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix": ("39ff14", "001400"),
           "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
           "dracula": ("bd93f9", "282a36"), "nord": ("88c0d0", "2e3440"), "gold": ("ffd166", "1c1500"), "lava": ("ff6b6b", "2b0a0a"),
@@ -60,8 +67,10 @@ def render(query, embed=True):
     keep = q.get("multiline") == "true"
     loop = q.get("repeat") != "false"
     top = 28 if frame in ("terminal", "window") else 0
+    px, py = PAD.get(frame, (0, 0))
+    top += py
     row = round(size * 1.5)
-    height = number(q, "height", (row * len(lines) if keep else row) + 20 + top, 20, 800)
+    height = number(q, "height", (row * len(lines) if keep else row) + 20 + top + py, 20, 800)
     ink = [colour(c) for c in (q.get("color") or theme[0]).split(",")][:8]
     paint = "url(#ink)" if len(ink) > 1 else ink[0]
     background = q.get("background") or (theme[1] if frame != "none" else "none")
@@ -71,24 +80,24 @@ def render(query, embed=True):
     total = slot * len(lines) + (pause if keep else 0)
     repeat = 'repeatCount="indefinite"' if loop else 'fill="freeze"'
 
-    def animate(attribute, frames, extra=""):
+    def animate(attribute, frames, extra="", tag="animate"):
         """frames: [(second, value)] across the whole cycle."""
         if frames[0][0] > 0:
             frames = [(0, frames[0][1]), *frames]
         if frames[-1][0] < total:
             frames = [*frames, (total, frames[-1][1])]
-        return (f'<animate attributeName="{attribute}" dur="{total:g}s" {repeat} {extra} '
+        return (f'<{tag} attributeName="{attribute}" dur="{total:g}s" {repeat} {extra} '
                 f'keyTimes="{";".join(f"{min(t / total, 1):.5f}" for t, _ in frames)}" '
-                f'values="{";".join(f"{v:g}" for _, v in frames)}"/>')
+                f'values="{";".join(v if isinstance(v, str) else f"{v:g}" for _, v in frames)}"/>')
 
     defs, body = "", ""
     for n, line in enumerate(lines):
         long = len(line) * cw
-        x = (width - long) / 2 if q.get("center") == "true" else width - long - 10 if q.get("align") == "right" else 10
+        x = (width - long) / 2 if q.get("center") == "true" else width - long - 10 - px if q.get("align") == "right" else 10 + px
         if keep:
             y = top + 10 + row * n + size
         else:
-            y = top + (height - top) / 2 + size * .35 if q.get("vCenter") == "true" else top + 10 + size
+            y = top + (height - top - py) / 2 + size * .35 if q.get("vCenter") == "true" else top + 10 + size
         start = slot * n
         end = total if keep or (not loop and n == len(lines) - 1) else start + slot
         text = (f'<text x="{x:g}" y="{y:g}" textLength="{long:g}" lengthAdjust="spacingAndGlyphs" '
@@ -113,8 +122,22 @@ def render(query, embed=True):
             body += f'<g clip-path="url(#c{n})">{text}{visible if not keep else ""}</g>{piece}'
             continue
         fade = min(typing / 2, .8)
-        out = [] if keep else [(end - fade, 1), (end, 0)]
+        out = [] if keep or (not loop and n == len(lines) - 1) else [(end - fade, 1), (end, 0)]
         alpha = animate("opacity", [(0, 0), (start, 0), (start + fade, 1), *out])
+        if effect in PER_LETTER + ("split", "laser", "liquid", "stitch"):  # these draw their own entrance
+            alpha = animate("opacity", [(0, 0), (start, 0), (start + .05, 1), *out])
+
+        def move(kind, begin, length, values, extra=""):
+            """One-shot transform inside the cycle; values are spread evenly over length."""
+            step = length / (len(values) - 1)
+            return animate("transform", [(0, values[0]), *((begin + step * k, v) for k, v in enumerate(values))],
+                           f'type="{kind}" {extra}', "animateTransform")
+
+        def clip(name, inside):
+            nonlocal defs
+            defs += f'<clipPath id="{name}{n}">{inside}</clipPath>'
+            return f'url(#{name}{n})'
+
         if effect == "slide":
             text = text.replace("</text>", animate("y", [(0, y + size), (start, y + size), (start + fade, y)]) + "</text>")
         elif effect == "drop":
@@ -138,6 +161,67 @@ def render(query, embed=True):
             text = "".join(
                 f'<text x="{x + i * cw:g}" y="{y:g}" fill="{paint}">{escape(c)}<animate attributeName="y" values="{y:g};{y - size / 4:g};{y:g}" '
                 f'dur="1.2s" begin="-{(len(line) - i) * .08:g}s" repeatCount="indefinite"/></text>' for i, c in enumerate(line) if c != " ")
+        elif effect in PER_LETTER:
+            parts = []
+            for i, c in enumerate(line):
+                if c == " ":
+                    continue
+                cx = x + i * cw
+                begin, length = start + typing * .6 * i / len(line), typing * .4
+                glyph = f'<text x="{cx:g}" y="{y:g}" fill="{paint}">{escape(c)}</text>'
+                if effect == "assemble":  # letters fly in from scattered places
+                    dx, dy = ((i * 73 + n * 29) % 97 - 48) * size / 12, ((i * 41) % 53 - 26) * size / 18
+                    parts.append(f'<g>{move("translate", begin, length, [f"{dx:g} {dy:g}", f"{-dx / 12:g} {-dy / 12:g}", "0 0"])}{glyph}</g>')
+                    continue
+                shown = animate("opacity", [(0, 0), (begin, 1)], 'calcMode="discrete"')
+                if effect == "rain":
+                    drop = move("translate", begin, length, [f"0 {-size * 2}", "0 0", f"0 {-size / 4:g}", "0 0"])
+                    parts.append(f'<g opacity="0">{shown}{drop}{glyph}</g>')
+                elif effect == "domino":
+                    turn = move("rotate", begin, length, [f"{a} {cx:g} {y:g}" for a in (-90, 12, -5, 0)])
+                    parts.append(f'<g opacity="0">{shown}{turn}{glyph}</g>')
+                else:  # decode: random symbols settle into the real letter
+                    settle = begin + length
+                    for k in range(3):
+                        fake = SCRAMBLE[(i * 7 + k * 5 + n) % len(SCRAMBLE)]
+                        on = animate("opacity", [(0, 0), (start + (settle - start) * k / 3, 1), (start + (settle - start) * (k + 1) / 3, 0)], 'calcMode="discrete"')
+                        parts.append(f'<text x="{cx:g}" y="{y:g}" fill="{ink[-1]}" opacity="0">{escape(fake)}{on}</text>')
+                    real = animate("opacity", [(0, 0), (settle, 1)], 'calcMode="discrete"')
+                    parts.append(f'<g opacity="0">{real}{glyph}</g>')
+            text = "".join(parts)
+        elif effect == "split":  # two halves slide in from opposite sides
+            halves = ""
+            for name, cy, side in (("u", y - size * 1.1, -1), ("d", y - size * .35, 1)):
+                url = clip(name, f'<rect x="0" y="{cy:g}" width="{width}" height="{size * .75:g}"/>')
+                slide = move("translate", start, typing * .6, [f"{side * width / 2:g} 0", f"{-side * 6} 0", "0 0"])
+                halves += f'<g clip-path="{url}"><g>{slide}{text}</g></g>'
+            text = halves
+        elif effect == "laser":  # a beam burns the line in
+            wipe = animate("width", [(0, 0), (start, 0), (start + typing, long)])
+            url = clip("l", f'<rect x="{x:g}" y="{y - size:g}" height="{size * 1.4:g}" width="0">{wipe}</rect>')
+            beam = animate("x", [(0, x), (start, x), (start + typing, x + long)])
+            on = animate("opacity", [(0, 0), (start, 1), (start + typing, 0)], 'calcMode="discrete"')
+            text = (f'<g clip-path="{url}">{text}</g><rect x="{x:g}" y="{y - size * 1.1:g}" width="3" height="{size * 1.5:g}" fill="#fff" '
+                    f'opacity="0" style="filter:drop-shadow(0 0 6px {ink[-1]})">{beam}{on}</rect>')
+        elif effect == "liquid":  # outline fills up with a moving wave
+            step = size * 2
+            wave = f"M{x - step * 2:g} 0" + f"q{step / 4:g} {-size / 4:g} {step / 2:g} 0t{step / 2:g} 0" * (int(long / step) + 4)
+            rise = move("translate", start, typing, [f"0 {y + size * .5:g}", f"0 {y - size * 1.2:g}"])
+            url = clip("w", f'<path d="{wave}V{size * 3}H{x - step * 2:g}Z">{rise}<animate attributeName="d" dur="2s" repeatCount="indefinite" '
+                            f'values="{wave}V{size * 3}H{x - step * 2:g}Z;{wave.replace(f" {-size / 4:g} ", f" {size / 4:g} ", )}V{size * 3}H{x - step * 2:g}Z;{wave}V{size * 3}H{x - step * 2:g}Z"/></path>')
+            text = text.replace(f'fill="{paint}"', f'fill="none" stroke="{ink[0]}" stroke-width="1"') + f'<g clip-path="{url}">{text}</g>'
+        elif effect == "stitch":  # the outline is sewn first, then filled
+            sew = animate("stroke-dashoffset", [(0, size * 6), (start, size * 6), (start + typing * .8, 0)])
+            flood = animate("fill-opacity", [(0, 0), (start + typing * .6, 0), (start + typing, 1)])
+            text = text.replace(f'fill="{paint}"', f'fill="{paint}" fill-opacity="0" stroke="{ink[0]}" stroke-width="1" stroke-dasharray="{size * 6}"').replace("</text>", sew + flood + "</text>")
+        elif effect == "echo":
+            trails = "".join(f'<g opacity="{o}">{move("translate", start + delay, typing * .5, [f"{-size * 4} 0", "0 0"])}{text}</g>'
+                             for o, delay in ((.15, typing * .3), (.3, typing * .2), (.5, typing * .1)))
+            text = trails + f'<g>{move("translate", start, typing * .5, [f"{-size * 4} 0", "0 0"])}{text}</g>'
+        elif effect == "shimmer":
+            text = "".join(
+                f'<text x="{x + i * cw:g}" y="{y:g}" fill="{paint}">{escape(c)}<animate attributeName="opacity" values="1;.25;1;1" '
+                f'keyTimes="0;.15;.3;1" dur="2s" begin="{i * .07:g}s" repeatCount="indefinite"/></text>' for i, c in enumerate(line) if c != " ")
         elif effect == "glitch":
             ghost = "".join(
                 f'<g opacity=".7">{text.replace(paint, c)}<animateTransform attributeName="transform" type="translate" '
@@ -160,9 +244,57 @@ def render(query, embed=True):
                  f'style="filter:drop-shadow(0 0 5px {ink[-1]})"/>')
     if frame == "card":
         back += f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="10" fill="none" stroke="{ink[-1]}" stroke-width="2"/>'
-    css = font_css(font, weight, "".join(sorted(set("".join(lines))))) if embed else ""
+    back, front = decorate(frame, back, width, height, ink)
+    letters = set("".join(lines)) | (set(SCRAMBLE) if effect == "decode" else set())
+    css = font_css(font, weight, "".join(sorted(letters))) if embed else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(". ".join(lines))}">'
-            f"<style>{css}text{{font:{weight} {size}px '{font}',monospace}}</style><defs>{defs}</defs>{back}{body}</svg>")
+            f"<style>{css}text{{font:{weight} {size}px '{font}',monospace}}</style><defs>{defs}</defs>{back}{body}{front}</svg>")
+
+def loop_anim(attribute, values, dur, extra=""):
+    return f'<animate attributeName="{attribute}" values="{values}" dur="{dur}s" repeatCount="indefinite" {extra}/>'
+
+def decorate(frame, back, w, h, ink):
+    """Animated frames: returns (behind the text, in front of the text)."""
+    a, b, front = ink[0], ink[-1], ""
+    def border(colour_, dash, shift, dur, thick=2):
+        return (f'<rect x="3" y="3" width="{w - 6}" height="{h - 6}" rx="9" fill="none" stroke="{colour_}" stroke-width="{thick}" '
+                f'pathLength="200" stroke-dasharray="{dash}">{loop_anim("stroke-dashoffset", shift, dur)}</rect>')
+    if frame == "orbit":
+        back += border(a, "24 76", "0;-200", 4, 3) + border(b, "6 94", "100;-100", 2.5)
+    elif frame == "ants":
+        back += border(b, "2 1.5", "0;-7", .8)
+    elif frame == "crt":
+        front = (f'<pattern id="sl" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.5" fill="#000" opacity=".35"/></pattern>'
+                 f'<rect width="{w}" height="{h}" rx="10" fill="url(#sl)"/>'
+                 f'<rect width="{w}" height="10" fill="{a}" opacity=".12">{loop_anim("y", f"-10;{h}", 3)}</rect>'
+                 f'<rect x="4" y="4" width="{w - 8}" height="{h - 8}" rx="16" fill="none" stroke="{b}" stroke-opacity=".5" stroke-width="3"/>')
+    elif frame == "hud":
+        for x, y, dx, dy in ((6, 6, 1, 1), (w - 6, 6, -1, 1), (6, h - 6, 1, -1), (w - 6, h - 6, -1, -1)):
+            back += f'<path d="M{x} {y + 14 * dy}V{y}H{x + 14 * dx}" fill="none" stroke="{b}" stroke-width="2">{loop_anim("stroke-opacity", "1;.3;1", 2)}</path>'
+        back += f'<circle cx="{w - 16}" cy="16" r="3" fill="#ff3b30">{loop_anim("opacity", "1;0", 1, chr(99) + "alcMode=" + chr(34) + "discrete" + chr(34))}</circle>'
+    elif frame == "marquee":
+        spots = [(x, y) for x in range(10, w - 5, 22) for y in (9, h - 9)] + [(x, y) for y in range(31, h - 20, 22) for x in (10, w - 10)]
+        for x, y in spots:
+            back += f'<circle cx="{x}" cy="{y}" r="3.5" fill="{a if (x + y) // 22 % 2 else b}">{loop_anim("opacity", "1;.15;1", .9, f"begin=\"-{(x + y) // 22 % 3 * .3:g}s\"")}</circle>'
+    elif frame == "circuit":
+        for n, (x, s) in enumerate(((0, 1), (w, -1))):
+            for k, y in enumerate((h * .25, h * .5, h * .75)):
+                d = f"M{x} {y:g}h{s * (12 + k * 5)}l{s * 6} 6h{s * 6}"
+                back += (f'<path d="{d}" fill="none" stroke="{b}" stroke-opacity=".35"/>'
+                         f'<path d="{d}" fill="none" stroke="{a}" stroke-width="2" pathLength="100" stroke-dasharray="20 100">{loop_anim("stroke-dashoffset", "20;-100", 1.6, f"begin=\"-{(n + k) * .4:g}s\"")}</path>')
+    elif frame == "blueprint":
+        back += (f'<pattern id="bp" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="{b}" stroke-opacity=".18"/></pattern>'
+                 f'<rect width="{w}" height="{h}" fill="url(#bp)"/><path d="M8 {h - 7}H{w - 8}M8 {h - 11}v8M{w - 8} {h - 11}v8" stroke="{b}" fill="none"/>')
+    elif frame == "aurora":
+        for k, c in enumerate((a, b, a)):
+            back += (f'<ellipse cx="{w * (k + 1) / 4:g}" cy="{h}" rx="{w / 5:g}" ry="{h * .6:g}" fill="{c}" opacity=".3" style="filter:blur(18px)">'
+                     f'{loop_anim("cx", f"{w * .1:g};{w * (.9 - k * .2):g};{w * .1:g}", 7 + k * 3)}</ellipse>')
+    elif frame == "equalizer":
+        for k, x in enumerate(range(8, w - 8, 9)):
+            tall = 4 + k * 7 % 11
+            back += (f'<rect x="{x}" y="{h - 4}" width="5" height="4" fill="{a if k % 2 else b}" opacity=".8">'
+                     f'{loop_anim("height", f"3;{tall};3", .6 + k % 5 * .13)}{loop_anim("y", f"{h - 3};{h - tall};{h - 3}", .6 + k % 5 * .13)}</rect>')
+    return back, front
 
 def respond(query):
     try:

@@ -49,8 +49,8 @@
 | Name | Value |
 |---|---|
 | `lines` | texts separated by `;` (up to 12) |
-| `effect` | type, fade, slide, drop, scan, wave, bounce, blink, glitch, neon, rainbow |
-| `frame` | none, terminal, window, card, glow |
+| `effect` | type, fade, slide, drop, scan, wave, bounce, blink, glitch, neon, rainbow, assemble, rain, domino, decode, split, laser, liquid, stitch, echo, shimmer |
+| `frame` | none, terminal, window, card, glow, crt, hud, orbit, ants, marquee, circuit, blueprint, aurora, equalizer |
 | `theme` | dark, light, matrix, ocean, sunset, candy, dracula, nord, gold, lava, mint, rose, violet, paper |
 | `color` | hex; several separated by commas make a gradient |
 | `background` | hex or none |

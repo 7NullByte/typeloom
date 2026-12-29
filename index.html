@@ -1,19 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typeloom: animated text for your README</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header><b>Typeloom</b><span>Animated text for your README</span><button id="random" type="button">Surprise me</button><button id="reset" type="button">Reset</button></header>
+<header><b>Typeloom</b><span></span><button id="random" type="button">Surprise me</button><button id="reset" type="button">Reset</button></header>
+<div id="hero">
+  <canvas id="loom" role="img" aria-label="Typeloom, woven thread by thread"></canvas>
+  <h1>Weave moving text into your README.</h1>
+  <p>21 effects and 14 frames. Pick a look, copy one line. Click the loom to weave it again.</p>
+</div>
 <main>
   <section id="editor">
-    <nav id="tabs" role="tablist"><button data-tab="text">Text</button><button data-tab="effect">Effect</button><button data-tab="colors">Colors</button><button data-tab="layout">Layout</button><button data-tab="saved">Saved</button></nav>
+    <nav id="tabs" role="tablist"><button data-tab="text">Text</button><button data-tab="effect">Effect</button><button data-tab="frames">Frames</button><button data-tab="colors">Colors</button><button data-tab="layout">Layout</button><button data-tab="saved">Saved</button></nav>
     <div class="panel" data-panel="text">
       <label>One line of text per row<textarea id="lines" rows="6"></textarea></label>
       <p>Start from an example</p><div class="chips" id="examples"></div>
       <label>Or paste an existing typing SVG link<input id="import" placeholder="https://readme-typing-svg.demolab.com?lines=…"></label>
     </div>
     <div class="panel" data-panel="effect"><div class="cards" id="effects"></div><div class="grid" id="motion"></div></div>
+    <div class="panel" data-panel="frames"><div class="cards" id="frames"></div></div>
     <div class="panel" data-panel="colors">
       <p>Theme</p><div class="chips" id="themes"></div>
       <p>Your own text color (add a second one for a gradient)</p>

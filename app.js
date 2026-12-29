@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id);
-const EFFECTS = ["type","fade","slide","drop","scan","wave","bounce","blink","glitch","neon","rainbow"];
+const EFFECTS = ["type","fade","slide","drop","scan","wave","bounce","blink","glitch","neon","rainbow","assemble","rain","domino","decode","split","laser","liquid","stitch","echo","shimmer"];
 const THEMES = ["dark","light","matrix","ocean","sunset","candy","dracula","nord","gold","lava","mint","rose","violet","paper"];
 const FONTS = ["Fira Code","JetBrains Mono","IBM Plex Mono","Space Mono","Source Code Pro","Roboto Mono","Courier Prime","Ubuntu Mono","VT323","Press Start 2P"];
 // a list is a dropdown, [min, max, default] is a slider, a string is a text box
 const GROUPS = {
   motion: { duration: [200, 8000, 2000], pause: [0, 5000, 1000], cursor: ["bar","block","line","none"], repeat: ["true","false"], multiline: ["false","true"] },
-  paint: { color: "8b5cf6,22d3ee", background: "none or 0d1117", frame: ["none","terminal","window","card","glow"], title: "readme.md" },
+  paint: { color: "8b5cf6,22d3ee", background: "none or 0d1117", frame: ["none","terminal","window","card","glow","crt","hud","orbit","ants","marquee","circuit","blueprint","aurora","equalizer"], title: "readme.md" },
   layout: { font: FONTS, size: [8, 72, 26], weight: [100, 900, 500], width: [100, 1600, 800], height: "auto", align: ["center","left","right"] },
 };
 const EXAMPLES = {
@@ -37,6 +37,7 @@ function show() {
   $("preview").src = url;
   $("code").value = { URL: url, HTML: html, Markdown: `![Typing SVG](${url})` }[format];
   for (const b of $("effects").children) b.setAttribute("aria-pressed", b.textContent === state.effect);
+  for (const b of $("frames").children) b.setAttribute("aria-pressed", b.textContent === state.frame);
   for (const b of $("themes").children) b.setAttribute("aria-pressed", b.textContent === state.theme);
   for (const b of $("formats").children) b.setAttribute("aria-pressed", b.textContent === format);
 }
@@ -62,7 +63,11 @@ for (const [group, items] of Object.entries(GROUPS)) for (const [key, kind] of O
 }
 for (const name of EFFECTS) {
   const b = button("effects", name, () => set({ effect: name }, false));
-  b.prepend(Object.assign(new Image(), { src: `/api/type?lines=Hello&width=160&size=20&center=true&vCenter=true&color=a78bfa&effect=${name}`, alt: "" }));
+  b.prepend(Object.assign(new Image(), { loading: "lazy", src: `/api/type?lines=Hello&width=160&size=20&center=true&vCenter=true&color=a78bfa&effect=${name}`, alt: "" }));
+}
+for (const name of GROUPS.paint.frame) {
+  const b = button("frames", name, () => set({ frame: name }));
+  b.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/api/type?lines=Hi&width=160&height=72&size=20&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a&effect=fade&repeat=false&frame=${name}` }));
 }
 for (const name of THEMES) button("themes", name, () => set({ theme: name, color: "", background: "" }));
 for (const [name, design] of Object.entries(EXAMPLES)) button("examples", name, () => load(design));
@@ -118,3 +123,39 @@ function designs() {
 $("keep").onclick = () => { saved.unshift({ ...state }); saved = saved.slice(0, 12); designs(); toast("Saved"); };
 
 open("text"); load(EXAMPLES.Portfolio); designs();
+
+// Hero: a shuttle weaves the name, row by row, across warp threads that bend away from the pointer
+(() => {
+  const canvas = $("loom"), g = canvas.getContext("2d");
+  const G = { T: [31,4,4,4,4,4,4], Y: [17,17,10,4,4,4,4], P: [30,17,17,30,16,16,16], E: [31,16,16,30,16,16,31], L: [16,16,16,16,16,16,31], O: [14,17,17,17,17,17,14], M: [17,27,21,21,17,17,17] };
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let mouse = -999, born = performance.now();
+  canvas.onpointermove = e => mouse = e.offsetX;
+  canvas.onpointerleave = () => mouse = -999;
+  canvas.onclick = () => born = performance.now();
+  function draw(now) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, r = devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+    const bend = (x, y) => { const d = x - mouse; return x + Math.sign(d) * Math.max(0, 40 - Math.abs(d)) * .45 + (still ? 0 : Math.sin(y / 26 + now / 700 + x / 90) * 1.6); };
+    g.strokeStyle = "#ffffff1c"; g.lineWidth = 1;
+    for (let x = 6; x < w; x += 12) { g.beginPath(); for (let y = 0; y <= h; y += 8) g.lineTo(bend(x, y), y); g.stroke(); }
+    const cell = Math.min(w / 50, h / 11), left = (w - cell * 47) / 2, top = (h - cell * 7) / 2;
+    const done = still ? 7 : (now - born) / 520;
+    for (let row = 0; row < 7; row++) {
+      const part = Math.max(0, Math.min(1, done - row));
+      const edge = row % 2 ? 1 - part : part;
+      [..."TYPELOOM"].forEach((ch, i) => { for (let c = 0; c < 5; c++) {
+        const col = i * 6 + c, at = col / 46;
+        if (!(G[ch][row] & (16 >> c)) || (row % 2 ? at < edge : at > edge) || !part) continue;
+        const x = left + col * cell, y = top + row * cell;
+        g.fillStyle = `hsl(${(42 + col * 3 + (still ? 0 : Math.sin(now / 900 + col / 5) * 18))} 95% 64%)`;
+        g.fillRect(bend(x, y), y + 1, cell - 1.5, cell - 2);
+      } });
+      if (part > 0 && part < 1) { g.fillStyle = "#fff"; g.fillRect(left + edge * cell * 47 - 14, top + row * cell + cell * .3, 28, cell * .4); }
+    }
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  if (still) addEventListener("resize", () => draw(0));
+})();
