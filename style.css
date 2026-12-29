@@ -34,7 +34,6 @@ input[type=color]{width:52px;height:40px;padding:4px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eef1fb;color:#0b0e17;padding:8px 18px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 
-/* indigo-dyed cloth and saffron thread */
 :root{--bg:#14163a;--panel:#1c1f4b;--line:#393d7a;--soft:#b3b7e0;--a:#ffc93c;--b:#5eead4}
 body{background:repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 12px),var(--bg);font-family:"Bricolage Grotesque",system-ui,sans-serif}
 header b{background:none;color:var(--a);font-weight:800}
