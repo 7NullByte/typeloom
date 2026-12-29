@@ -89,5 +89,3 @@ python tools/make_docs.py   # rebuild the README images
 ```
 
 Deploy: import the repo on Vercel, no settings needed.
-
-Language badges made with [Sigilry](https://github.com/7NullByte/sigilry). Code license: MIT. Logos belong to their owners.
