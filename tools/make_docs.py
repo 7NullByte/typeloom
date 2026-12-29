@@ -21,3 +21,16 @@ art("banner", 900, 240, f'<g stroke="#1b2142">{grid}</g>' + word(215, 62, "TYPEL
     + word(245, 170, "ANIMATED TEXT FOR YOUR README", 2, "#eef1f7"))
 for title in ("Languages", "Quick start", "Effects", "Frames", "Parameters", "Run it"):
     art("title-" + title.lower().replace(" ", "-"), 900, 52, word(20, 12, title, 4, "#ffc93c"))
+
+# animated previews of every effect and frame, drawn by Typeloom itself
+import sys
+sys.path.insert(0, str(DOCS.parent))
+from loom import EFFECTS, FRAMES, render
+
+def preview(name, query):
+    (DOCS / f"{name}.svg").write_text(render(query, embed=False), encoding="utf-8", newline="\n")
+
+for e in EFFECTS:
+    preview(e, f"lines=Typeloom&effect={e}&width=260&height=64&size=28&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a&pause=1500")
+for f in FRAMES[1:]:
+    preview(f"frame-{f}", f"lines=frame+{f}&frame={f}&width=400&height=100&size=22&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a")
