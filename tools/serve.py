@@ -1,4 +1,3 @@
-"""Local preview: python tools/serve.py"""
 import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
