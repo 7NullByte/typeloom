@@ -1,17 +1,15 @@
-"""Typeloom: query parameters in, animated SVG out. Standard library only."""
 import base64, re
 from functools import lru_cache
 from html import escape
 from urllib.parse import parse_qs, quote
 from urllib.request import Request, urlopen
 
-# name: width of one character as a share of the font size (all monospace, so typing stays exact)
 FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0}
 EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow",
            "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer")
 FRAMES = ("none", "terminal", "window", "card", "glow",
           "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer")
-# extra room (sides, top and bottom) so text never touches a frame
+
 PAD = {"crt": (14, 10), "hud": (22, 10), "orbit": (10, 6), "ants": (10, 6), "marquee": (24, 18),
        "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18)}
 SCRAMBLE = "#$%&*+<>?/=01XZ"
@@ -52,7 +50,7 @@ def font_css(font, weight, text):
         data = base64.b64encode(urlopen(src, timeout=4).read()).decode()
         return f"@font-face{{font-family:'{font}';src:url(data:font/woff2;base64,{data})}}"
     except (OSError, AttributeError):
-        return ""  # falls back to the system monospace
+        return ""
 
 def render(query, embed=True):
     q = {k: v[0] for k, v in parse_qs(query[:3000]).items()}
@@ -124,7 +122,7 @@ def render(query, embed=True):
         fade = min(typing / 2, .8)
         out = [] if keep or (not loop and n == len(lines) - 1) else [(end - fade, 1), (end, 0)]
         alpha = animate("opacity", [(0, 0), (start, 0), (start + fade, 1), *out])
-        if effect in PER_LETTER + ("split", "laser", "liquid", "stitch"):  # these draw their own entrance
+        if effect in PER_LETTER + ("split", "laser", "liquid", "stitch"):
             alpha = animate("opacity", [(0, 0), (start, 0), (start + .05, 1), *out])
 
         def move(kind, begin, length, values, extra=""):
@@ -169,7 +167,7 @@ def render(query, embed=True):
                 cx = x + i * cw
                 begin, length = start + typing * .6 * i / len(line), typing * .4
                 glyph = f'<text x="{cx:g}" y="{y:g}" fill="{paint}">{escape(c)}</text>'
-                if effect == "assemble":  # letters fly in from scattered places
+                if effect == "assemble":
                     dx, dy = ((i * 73 + n * 29) % 97 - 48) * size / 12, ((i * 41) % 53 - 26) * size / 18
                     parts.append(f'<g>{move("translate", begin, length, [f"{dx:g} {dy:g}", f"{-dx / 12:g} {-dy / 12:g}", "0 0"])}{glyph}</g>')
                     continue
@@ -180,7 +178,7 @@ def render(query, embed=True):
                 elif effect == "domino":
                     turn = move("rotate", begin, length, [f"{a} {cx:g} {y:g}" for a in (-90, 12, -5, 0)])
                     parts.append(f'<g opacity="0">{shown}{turn}{glyph}</g>')
-                else:  # decode: random symbols settle into the real letter
+                else:
                     settle = begin + length
                     for k in range(3):
                         fake = SCRAMBLE[(i * 7 + k * 5 + n) % len(SCRAMBLE)]
@@ -189,28 +187,28 @@ def render(query, embed=True):
                     real = animate("opacity", [(0, 0), (settle, 1)], 'calcMode="discrete"')
                     parts.append(f'<g opacity="0">{real}{glyph}</g>')
             text = "".join(parts)
-        elif effect == "split":  # two halves slide in from opposite sides
+        elif effect == "split":
             halves = ""
             for name, cy, side in (("u", y - size * 1.1, -1), ("d", y - size * .35, 1)):
                 url = clip(name, f'<rect x="0" y="{cy:g}" width="{width}" height="{size * .75:g}"/>')
                 slide = move("translate", start, typing * .6, [f"{side * width / 2:g} 0", f"{-side * 6} 0", "0 0"])
                 halves += f'<g clip-path="{url}"><g>{slide}{text}</g></g>'
             text = halves
-        elif effect == "laser":  # a beam burns the line in
+        elif effect == "laser":
             wipe = animate("width", [(0, 0), (start, 0), (start + typing, long)])
             url = clip("l", f'<rect x="{x:g}" y="{y - size:g}" height="{size * 1.4:g}" width="0">{wipe}</rect>')
             beam = animate("x", [(0, x), (start, x), (start + typing, x + long)])
             on = animate("opacity", [(0, 0), (start, 1), (start + typing, 0)], 'calcMode="discrete"')
             text = (f'<g clip-path="{url}">{text}</g><rect x="{x:g}" y="{y - size * 1.1:g}" width="3" height="{size * 1.5:g}" fill="#fff" '
                     f'opacity="0" style="filter:drop-shadow(0 0 6px {ink[-1]})">{beam}{on}</rect>')
-        elif effect == "liquid":  # outline fills up with a moving wave
+        elif effect == "liquid":
             step = size * 2
             wave = f"M{x - step * 2:g} 0" + f"q{step / 4:g} {-size / 4:g} {step / 2:g} 0t{step / 2:g} 0" * (int(long / step) + 4)
             rise = move("translate", start, typing, [f"0 {y + size * .5:g}", f"0 {y - size * 1.2:g}"])
             url = clip("w", f'<path d="{wave}V{size * 3}H{x - step * 2:g}Z">{rise}<animate attributeName="d" dur="2s" repeatCount="indefinite" '
                             f'values="{wave}V{size * 3}H{x - step * 2:g}Z;{wave.replace(f" {-size / 4:g} ", f" {size / 4:g} ", )}V{size * 3}H{x - step * 2:g}Z;{wave}V{size * 3}H{x - step * 2:g}Z"/></path>')
             text = text.replace(f'fill="{paint}"', f'fill="none" stroke="{ink[0]}" stroke-width="1"') + f'<g clip-path="{url}">{text}</g>'
-        elif effect == "stitch":  # the outline is sewn first, then filled
+        elif effect == "stitch":
             sew = animate("stroke-dashoffset", [(0, size * 6), (start, size * 6), (start + typing * .8, 0)])
             flood = animate("fill-opacity", [(0, 0), (start + typing * .6, 0), (start + typing, 1)])
             text = text.replace(f'fill="{paint}"', f'fill="{paint}" fill-opacity="0" stroke="{ink[0]}" stroke-width="1" stroke-dasharray="{size * 6}"').replace("</text>", sew + flood + "</text>")
