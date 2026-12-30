@@ -76,15 +76,41 @@
       tile.dataset.name = name;
       return tile;
     });
-    const empty = h("p", { textContent: `No ${key} has that name. Try a shorter search.`, hidden: true });
+    const SIZE = 9;
+    const empty = h("p", { className: "hint", textContent: `No ${key} has that name. Try a shorter search.`, hidden: true });
     const search = h("input", { type: "search", className: "search", placeholder: `Search ${names.length} ${key}s`, ariaLabel: `Search ${key}s` });
-    search.oninput = () => {
-      const wanted = search.value.trim().toLowerCase();
-      for (const tile of tiles) tile.hidden = !tile.dataset.name.includes(wanted);
-      empty.hidden = tiles.some((tile) => !tile.hidden);
+    const label = h("span", { className: "hint" });
+    let page = 0;
+    let selected = "";
+    const matches = () => tiles.filter((t) => t.dataset.name.includes(search.value.trim().toLowerCase()));
+    const draw = () => {
+      const found = matches();
+      const pages = Math.max(1, Math.ceil(found.length / SIZE));
+      page = (page + pages) % pages;
+      const shown = found.slice(page * SIZE, (page + 1) * SIZE);
+      for (const tile of tiles) tile.hidden = !shown.includes(tile);
+      label.textContent = `${page + 1} / ${pages}`;
+      empty.hidden = found.length > 0;
     };
-    subscribe(() => tiles.forEach((tile) => tile.setAttribute("aria-pressed", String(tile.dataset.name === get()[key]))));
-    return h("div", {}, search, h("div", { className: "gallery" }, ...tiles), empty);
+    const turn = (step) => {
+      page += step;
+      draw();
+    };
+    search.oninput = () => {
+      page = 0;
+      draw();
+    };
+    subscribe((design2) => {
+      tiles.forEach((tile) => tile.setAttribute("aria-pressed", String(tile.dataset.name === design2[key])));
+      if (design2[key] !== selected) {
+        selected = design2[key];
+        const at = matches().findIndex((t) => t.dataset.name === selected);
+        if (at >= 0) page = Math.floor(at / SIZE);
+      }
+      draw();
+    });
+    const pager = h("div", { className: "pager" }, button("\u2039 Previous", () => turn(-1)), label, button("Next \u203A", () => turn(1)));
+    return h("div", {}, search, h("div", { className: "gallery" }, ...tiles), empty, pager);
   }
 
   // src/components/controls.ts
@@ -463,7 +489,11 @@
     Effects: h(
       "div",
       {},
-      gallery("effect", EFFECTS, (name) => `lines=Hello&${look}&effect=${name}`),
+      gallery("effect", EFFECTS, (name) => `lines=Hello&${look}&effect=${name}`)
+    ),
+    Timing: h(
+      "div",
+      {},
       slider("duration", "Duration (ms)", 200, 8e3),
       slider("pause", "Pause (ms)", 0, 5e3),
       segmented("cursor", "Cursor", CURSORS),
