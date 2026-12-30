@@ -1,43 +1,20 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typeloom: animated text for your README</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-</head><body>
-<header><b>Typeloom</b><span></span><button id="random" type="button">Surprise me</button><button id="reset" type="button">Reset</button></header>
-<div id="hero">
-  <canvas id="loom" role="img" aria-label="Typeloom, woven thread by thread"></canvas>
-  <h1>Weave moving text into your README.</h1>
-  <p>21 effects and 14 frames. Pick a look, copy one line. Click the loom to weave it again.</p>
+</head>
+<body>
+<header><b>type<i>loom</i></b><div id="actions" class="row"></div></header>
+<div class="hero">
+  <h1>Moving text for your README.</h1>
+  <p>21 effects, 14 frames, one line of Markdown.</p>
+  <canvas id="loom" role="img" aria-label="Typeloom"></canvas>
 </div>
-<main>
-  <section id="editor">
-    <nav id="tabs" role="tablist"><button data-tab="text">Text</button><button data-tab="effect">Effect</button><button data-tab="frames">Frames</button><button data-tab="colors">Colors</button><button data-tab="layout">Layout</button><button data-tab="saved">Saved</button></nav>
-    <div class="panel" data-panel="text">
-      <label>One line of text per row<textarea id="lines" rows="6"></textarea></label>
-      <p>Start from an example</p><div class="chips" id="examples"></div>
-      <label>Or paste an existing typing SVG link<input id="import" placeholder="https://readme-typing-svg.demolab.com?lines=…"></label>
-    </div>
-    <div class="panel" data-panel="effect"><div class="cards" id="effects"></div><div class="grid" id="motion"></div></div>
-    <div class="panel" data-panel="frames"><div class="cards" id="frames"></div></div>
-    <div class="panel" data-panel="colors">
-      <p>Theme</p><div class="chips" id="themes"></div>
-      <p>Your own text color (add a second one for a gradient)</p>
-      <div class="chips"><input type="color" id="c1" value="#8b5cf6" aria-label="First color"><input type="color" id="c2" value="#22d3ee" aria-label="Second color"><button type="button" id="solid">Use first</button><button type="button" id="blend">Use gradient</button></div>
-      <div class="grid" id="paint"></div>
-    </div>
-    <div class="panel" data-panel="layout"><div class="grid" id="layout"></div></div>
-    <div class="panel" data-panel="saved"><button type="button" class="go" id="keep">Save current design</button><div id="designs"></div></div>
-  </section>
-  <aside>
-    <div id="stage" class="dark"><img id="preview" alt="Preview"></div>
-    <div class="chips"><button type="button" data-stage="dark">Dark page</button><button type="button" data-stage="light">Light page</button><button type="button" id="replay">Replay</button></div>
-    <div class="chips" id="formats"><button type="button">Markdown</button><button type="button">HTML</button><button type="button">URL</button></div>
-    <textarea id="code" rows="6" readonly aria-label="Code"></textarea>
-    <div class="chips"><button type="button" class="go" id="copy">Copy code</button><button type="button" id="save">Download SVG</button></div>
-    <p>Tip: Ctrl + Enter copies the code.</p>
-  </aside>
-</main>
-<div id="toast" role="status"></div>
-<script src="app.js"></script>
-</body></html>
+<main id="app"></main>
+<script src="dist/app.js"></script>
+</body>
+</html>

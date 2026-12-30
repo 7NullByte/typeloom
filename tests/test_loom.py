@@ -34,15 +34,18 @@ class Loom(unittest.TestCase):
         self.assertIn("film", json.loads(meta()[2])["frames"])
 
     def test_builder_matches_api(self):
-        source = (ROOT / "app.ts").read_text(encoding="utf-8")
-        for name, values in (("CURSORS", CURSORS), ("EFFECTS", EFFECTS), ("FRAMES", FRAMES), ("THEMES", THEMES), ("FONTS", FONTS)):
-            found = re.search(rf"const {name} = \[(.*?)\];", source, re.S).group(1)
-            self.assertEqual(re.findall(r'"([^"]*)"', found), list(values))
+        source = (ROOT / "src" / "data.ts").read_text(encoding="utf-8")
+        data = {name: json.loads(value) for name, value in re.findall(r"const (\w+)[^=\n]*= ([\[{].*);$", source, re.M)}
+        self.assertEqual(data["EFFECTS"], list(EFFECTS))
+        self.assertEqual(data["FRAMES"], list(FRAMES))
+        self.assertEqual(data["CURSORS"], list(CURSORS))
+        self.assertEqual(data["FONTS"], list(FONTS))
+        self.assertEqual(list(data["THEMES"]), list(THEMES))
 
     def test_page_files(self):
         page = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="style.css"', page)
-        self.assertIn('src="app.js"', page)
+        self.assertIn('src="dist/app.js"', page)
 
 if __name__ == "__main__":
     unittest.main()

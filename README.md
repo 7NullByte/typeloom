@@ -118,7 +118,7 @@ curl "https://typeloom-eight.vercel.app/api/type?size=999&format=json"
 
 ## ![Run it](docs/title-run-it.svg)
 
-The API and renderer are Python (standard library only). The builder is `index.html` with TypeScript.
+The API and renderer are Python (standard library only). The builder is `index.html` with TypeScript components.
 
 ```bash
 python tools/serve.py        # http://localhost:8000
@@ -126,15 +126,17 @@ python -m unittest discover
 python tools/make_docs.py    # rebuild the README images
 ```
 
-After editing `app.ts`, rebuild `app.js` (needs Node):
+After a push to `main`, GitHub Actions rebuilds `dist/app.js` and commits it. To build it locally (needs Node):
 
 ```bash
+npm install
 npm run compile
 ```
 
 ```text
 index.html   builder page
-app.ts       builder code, compiled to app.js
+src/         builder components in TypeScript
+dist/        compiled builder
 style.css    styles
 loom.py      renderer
 api/         Vercel functions
