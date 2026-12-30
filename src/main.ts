@@ -1,6 +1,5 @@
 import { gallery } from "./components/gallery.js";
 import { segmented, select, slider, text } from "./components/controls.js";
-import { hero } from "./components/hero.js";
 import { preview } from "./components/preview.js";
 import { saved } from "./components/saved.js";
 import { tabs } from "./components/tabs.js";
@@ -71,7 +70,6 @@ document.getElementById("actions")!.append(
   }),
   button("Reset", () => load(EXAMPLES.Portfolio)));
 document.getElementById("app")!.append(preview(), editor);
-hero(document.getElementById("loom") as HTMLCanvasElement);
 
 // restore the last design after a reload
 const LAST = "typeloom-last";
