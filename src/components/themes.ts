@@ -14,7 +14,9 @@ export function themes() {
 
 const PRESETS: Record<string, string> = {
   Aurora: "22d3ee,a78bfa,f472b6", Fire: "facc15,fb923c,ef4444", Lime: "a3e635,22c55e,14b8a6",
-  Sky: "38bdf8,818cf8", Candy: "f9a8d4,c4b5fd,93c5fd", Gold: "fde68a,f59e0b",
+  Sky: "38bdf8,818cf8",
+  Ocean: "06b6d4,3b82f6,6366f1", Sunset: "f97316,ec4899,8b5cf6", Mint: "6ee7b7,67e8f9", Berry: "e879f9,f43f5e",
+  Ice: "e0f2fe,7dd3fc", Toxic: "d9f99d,4ade80,facc15", Silver: "f8fafc,94a3b8", Rainbow: "f87171,fbbf24,4ade80,60a5fa,c084fc", Candy: "f9a8d4,c4b5fd,93c5fd", Gold: "fde68a,f59e0b",
 };
 
 export function presets() {

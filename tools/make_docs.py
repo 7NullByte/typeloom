@@ -32,3 +32,9 @@ for e in EFFECTS:
     preview(e, f"lines=Typeloom&effect={e}&width=260&height=64&size=28&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a&pause=1500")
 for f in FRAMES[1:]:
     preview(f"frame-{f}", f"lines=frame+{f}&frame={f}&width=400&height=100&size=22&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a")
+
+from loom import THEMES
+chips = "".join(f'<g transform="translate({12 + i % 5 * 176} {12 + i // 5 * 48})"><rect width="168" height="40" rx="8" fill="#{paper}" stroke="#2b3050"/>'
+                f'<text x="84" y="25" text-anchor="middle" font-family="monospace" font-size="14" fill="#{ink}">{name}</text></g>'
+                for i, (name, (ink, paper)) in enumerate(THEMES.items()))
+art("themes", 900, 16 + (len(THEMES) + 4) // 5 * 48, chips)

@@ -4,13 +4,16 @@ from html import escape
 from urllib.parse import parse_qs, quote
 from urllib.request import Request, urlopen
 
-FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0}
+FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono": .6, "Source Code Pro": .6, "Roboto Mono": .6, "Courier Prime": .6, "Ubuntu Mono": .5, "VT323": .5, "Press Start 2P": 1.0,
+         "Inconsolata": 0.5, "DM Mono": 0.6, "Red Hat Mono": 0.6, "Noto Sans Mono": 0.6, "Overpass Mono": 0.62, "Share Tech Mono": 0.55, "Martian Mono": 0.7, "Anonymous Pro": 0.55}
 EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow",
-           "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer")
+           "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer",
+           "zoom", "flip", "swing", "stretch")
 FRAMES = ("none", "terminal", "window", "card", "glow",
-          "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer", "film")
+          "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer", "film",
+          "stars", "snow", "scanner", "spectrum", "pulse")
 PAD = {"crt": (14, 10), "hud": (22, 10), "orbit": (10, 6), "ants": (10, 6), "marquee": (24, 18),
-       "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18), "film": (12, 16)}
+       "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18), "film": (12, 16), "scanner": (6, 8), "pulse": (16, 12), "spectrum": (8, 6)}
 SCRAMBLE = "#$%&*+<>?/=01XZ"
 DISCRETE = 'calcMode="discrete"'
 CURSORS = ("bar", "block", "line", "none")
@@ -22,7 +25,8 @@ THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix":
           "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
           "dracula": ("bd93f9", "282a36"), "nord": ("88c0d0", "2e3440"), "gold": ("ffd166", "1c1500"), "lava": ("ff6b6b", "2b0a0a"),
           "mint": ("5eead4", "06281f"), "rose": ("fda4af", "3a0d1f"), "violet": ("a78bfa", "17102e"), "paper": ("3b2f2f", "f5efe0"),
-          "cyber": ("00f0ff", "12002b"), "forest": ("a7f3a0", "0b1f14"), "coffee": ("e7c9a9", "241710"), "ice": ("1e3a8a", "e8f4ff"), "crimson": ("ff4d6d", "1a0510"), "mono": ("d4d4d4", "111111")}
+          "cyber": ("00f0ff", "12002b"), "forest": ("a7f3a0", "0b1f14"), "coffee": ("e7c9a9", "241710"), "ice": ("1e3a8a", "e8f4ff"), "crimson": ("ff4d6d", "1a0510"), "mono": ("d4d4d4", "111111"),
+          "tokyo": ("7aa2f7", "1a1b26"), "gruvbox": ("fabd2f", "282828"), "monokai": ("a6e22e", "272822"), "solarized": ("2aa198", "002b36"), "sakura": ("be185d", "fff1f5"), "latte": ("8839ef", "eff1f5"), "obsidian": ("c4b5fd", "09090b"), "sand": ("78350f", "fef3c7"), "emerald": ("34d399", "022c22"), "synthwave": ("f472b6", "241b2f")}
 
 class ParamError(ValueError):
     def __init__(self, param, message):
@@ -233,6 +237,14 @@ def render(query, embed=True):
             text = "".join(
                 f'<text x="{x + i * cw:g}" y="{y:g}" fill="{paint}">{escape(c)}<animate attributeName="opacity" values="1;.25;1;1" '
                 f'keyTimes="0;.15;.3;1" dur="2s" begin="{i * .07:g}s" repeatCount="indefinite"/></text>' for i, c in enumerate(line) if c != " ")
+        elif effect in ("zoom", "flip", "stretch"):  # scale around the middle of the line
+            cx, cy = x + long / 2, y - size * .35
+            steps = {"zoom": ("3 3", ".9 .9", "1 1"), "flip": ("1 0", "1 1.2", "1 1"), "stretch": ("0 1", "1.15 1", "1 1")}[effect]
+            text = (f'<g transform="translate({cx:g} {cy:g})"><g>{move("scale", start, typing * .6, steps)}'
+                    f'<g transform="translate({-cx:g} {-cy:g})">{text}</g></g></g>')
+        elif effect == "swing":
+            turns = [f"{a} {x + long / 2:g} {y - size:g}" for a in (14, -10, 6, -3, 0)]
+            text = f'<g>{move("rotate", start, typing, turns)}{text}</g>'
         elif effect == "glitch":
             ghost = "".join(
                 f'<g opacity=".7">{text.replace(paint, c)}<animateTransform attributeName="transform" type="translate" '
@@ -310,6 +322,25 @@ def decorate(frame, back, w, h, ink):
             holes = "".join(f'<rect x="{x}" y="{y}" width="9" height="7" rx="2" fill="{b}" opacity=".85"/>' for x in range(-18, w + 18, 18))
             back += (f'<rect y="{strip}" width="{w}" height="15" fill="#000" opacity=".55"/><g>{holes}'
                      f'<animateTransform attributeName="transform" type="translate" values="0 0;{shift} 0" dur="1.2s" repeatCount="indefinite"/></g>')
+    if frame in ("stars", "snow"):
+        for k in range(28):
+            x, y = (k * 137 + 23) % w, (k * 59 + 11) % h
+            if frame == "stars":
+                back += f'<circle cx="{x}" cy="{y}" r="{1 + k % 3 * .5:g}" fill="{a if k % 2 else b}">{loop_anim("opacity", "1;.1;1", 1.2 + k % 5 * .4)}</circle>'
+            else:
+                delay = f'begin="-{k * .37:g}s"'
+                back += f'<circle cx="{x}" r="{1.5 + k % 3 * .6:g}" fill="#fff" opacity=".6">{loop_anim("cy", f"-5;{h + 5}", 3 + k % 5, delay)}</circle>'
+    elif frame == "scanner":
+        back += (f'<rect x="8" y="{h - 6}" width="{w - 16}" height="2" fill="{b}" opacity=".25"/>'
+                 f'<rect x="8" y="{h - 7}" width="{w / 6:g}" height="4" rx="2" fill="{a}">{loop_anim("x", f"8;{w - 8 - w / 6:g};8", 2.4)}</rect>')
+    elif frame == "spectrum":
+        hues = "#ff5555;#ffb86c;#50fa7b;#8be9fd;#bd93f9;#ff5555"
+        back += f'<rect x="3" y="3" width="{w - 6}" height="{h - 6}" rx="9" fill="none" stroke="#ff5555" stroke-width="3">{loop_anim("stroke", hues, 6)}</rect>'
+    elif frame == "pulse":
+        for k in range(3):
+            delay = f'begin="-{k * .8:g}s"'
+            back += (f'<rect fill="none" stroke="{b}" rx="10">{loop_anim("x", "14;2", 2.4, delay)}{loop_anim("y", "12;2", 2.4, delay)}'
+                     f'{loop_anim("width", f"{w - 28};{w - 4}", 2.4, delay)}{loop_anim("height", f"{h - 24};{h - 4}", 2.4, delay)}{loop_anim("stroke-opacity", ".8;0", 2.4, delay)}</rect>')
     return back, front
 
 CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800"
