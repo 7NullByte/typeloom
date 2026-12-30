@@ -50,7 +50,9 @@ export function preview() {
       requestAnimationFrame(() => show(get()));
     }));
 
-  return h("div", { className: "preview card" }, stage, tools,
+  const output = h("div", { className: "output" },
     h("div", { className: "segmented" }, ...formats), code,
     h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download)));
+
+  return h("section", { className: "preview" }, h("div", { className: "screen" }, stage, tools), output);
 }

@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typeloom: animated text for your README</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fira+Code&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><b>type<i>loom</i></b><div id="actions" class="row"></div></header>
-<div class="hero">
-  <h1>Moving text for your README.</h1>
-  <p>21 effects, 14 frames, one line of Markdown.</p>
-  <canvas id="loom" role="img" aria-label="Typeloom"></canvas>
-</div>
+<header class="cloth">
+  <div class="bar"><b>Typeloom</b><div id="actions" class="row"></div></div>
+  <div class="hero">
+    <div>
+      <h1>Weave words that move.</h1>
+      <p>Animated text for your GitHub README. Pick a look, copy one line.</p>
+    </div>
+    <canvas id="loom" role="img" aria-label="Typeloom woven row by row. Click to weave it again."></canvas>
+  </div>
+</header>
 <main id="app"></main>
 <script src="dist/app.js"></script>
 </body>

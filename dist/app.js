@@ -51,13 +51,19 @@
   function gallery(key, names, query) {
     const tiles = names.map((name) => {
       const image = h("img", { loading: "lazy", alt: "", src: `/api/type?${query(name)}` });
-      const tile = h("button", { type: "button", className: "tile", onclick: () => set({ [key]: name }) }, image, name);
+      const tile = h("button", { type: "button", className: "tile", onclick: () => set({ [key]: name }) }, image, h("span", { textContent: name }));
       tile.dataset.name = name;
       return tile;
     });
-    const mark = () => tiles.forEach((tile) => tile.setAttribute("aria-pressed", String(tile.dataset.name === get()[key])));
-    subscribe(mark);
-    return h("div", { className: "gallery" }, ...tiles);
+    const empty = h("p", { textContent: `No ${key} has that name. Try a shorter search.`, hidden: true });
+    const search = h("input", { type: "search", className: "search", placeholder: `Search ${names.length} ${key}s`, ariaLabel: `Search ${key}s` });
+    search.oninput = () => {
+      const wanted = search.value.trim().toLowerCase();
+      for (const tile of tiles) tile.hidden = !tile.dataset.name.includes(wanted);
+      empty.hidden = tiles.some((tile) => !tile.hidden);
+    };
+    subscribe(() => tiles.forEach((tile) => tile.setAttribute("aria-pressed", String(tile.dataset.name === get()[key]))));
+    return h("div", {}, search, h("div", { className: "gallery" }, ...tiles), empty);
   }
 
   // src/components/controls.ts
@@ -234,15 +240,14 @@
         requestAnimationFrame(() => show(get()));
       })
     );
-    return h(
+    const output = h(
       "div",
-      { className: "preview card" },
-      stage,
-      tools,
+      { className: "output" },
       h("div", { className: "segmented" }, ...formats),
       code,
       h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download))
     );
+    return h("section", { className: "preview" }, h("div", { className: "screen" }, stage, tools), output);
   }
 
   // src/components/saved.ts
@@ -296,7 +301,7 @@
       }
     };
     open(entries[0].name);
-    return h("div", { className: "editor card" }, h("nav", {}, ...entries.map((e) => e.tab)), ...entries.map((e) => e.panel));
+    return h("div", { className: "editor" }, h("nav", {}, ...entries.map((e) => e.tab)), ...entries.map((e) => e.panel));
   }
 
   // src/data.ts
@@ -340,8 +345,8 @@
     return h("div", { className: "swatches" }, ...swatches);
   }
   function gradient() {
-    const first = h("input", { type: "color", value: "#c6f432", ariaLabel: "First color" });
-    const second = h("input", { type: "color", value: "#38e1ff", ariaLabel: "Second color" });
+    const first = h("input", { type: "color", value: "#ffb000", ariaLabel: "First color" });
+    const second = h("input", { type: "color", value: "#7fe7dc", ariaLabel: "Second color" });
     const solid = button("Solid", () => set({ color: first.value.slice(1) }));
     const blend = button("Gradient", () => set({ color: `${first.value},${second.value}`.replaceAll("#", "") }));
     return h("div", { className: "row" }, first, second, solid, blend);
@@ -355,7 +360,7 @@
     load(design2);
     toast("Link imported");
   };
-  var look = "width=160&size=20&center=true&vCenter=true&color=c6f432,38e1ff";
+  var look = "width=160&size=20&center=true&vCenter=true&color=ffb000,7fe7dc";
   var editor = tabs({
     Text: h(
       "div",
@@ -377,7 +382,7 @@
     Frames: h(
       "div",
       {},
-      gallery("frame", FRAMES, (name) => `lines=Hi&${look}&height=72&effect=fade&repeat=false&background=101114&frame=${name}`),
+      gallery("frame", FRAMES, (name) => `lines=Hi&${look}&height=72&effect=fade&repeat=false&background=17194a&frame=${name}`),
       text("title", "Window title", "readme.md")
     ),
     Colors: h(
@@ -385,8 +390,8 @@
       {},
       themes(),
       section("Your colors", gradient()),
-      text("color", "Text color", "c6f432,38e1ff"),
-      text("background", "Background", "none or 101114")
+      text("color", "Text color", "ffb000,7fe7dc"),
+      text("background", "Background", "none or 17194a")
     ),
     Layout: h(
       "div",
@@ -402,10 +407,10 @@
   });
   var pick = (list) => list[Math.floor(Math.random() * list.length)];
   document.getElementById("actions").append(
-    button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), color: "c6f432,38e1ff" }), "primary"),
+    button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), color: "ffb000,7fe7dc" }), "primary"),
     button("Reset", () => load(EXAMPLES.Portfolio))
   );
-  document.getElementById("app").append(editor, preview());
+  document.getElementById("app").append(preview(), editor);
   hero(document.getElementById("loom"));
   load(EXAMPLES.Portfolio);
 })();

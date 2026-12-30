@@ -13,8 +13,8 @@ export function themes() {
 }
 
 export function gradient() {
-  const first = h("input", { type: "color", value: "#c6f432", ariaLabel: "First color" });
-  const second = h("input", { type: "color", value: "#38e1ff", ariaLabel: "Second color" });
+  const first = h("input", { type: "color", value: "#ffb000", ariaLabel: "First color" });
+  const second = h("input", { type: "color", value: "#7fe7dc", ariaLabel: "Second color" });
   const solid = button("Solid", () => set({ color: first.value.slice(1) }));
   const blend = button("Gradient", () => set({ color: `${first.value},${second.value}`.replaceAll("#", "") }));
   return h("div", { className: "row" }, first, second, solid, blend);

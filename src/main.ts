@@ -19,7 +19,7 @@ link.oninput = () => {
   toast("Link imported");
 };
 
-const look = "width=160&size=20&center=true&vCenter=true&color=c6f432,38e1ff";
+const look = "width=160&size=20&center=true&vCenter=true&color=ffb000,7fe7dc";
 
 const editor = tabs({
   Text: h("div", {},
@@ -34,10 +34,10 @@ const editor = tabs({
     segmented("repeat", "Repeat", ["true", "false"]),
     segmented("multiline", "Keep all lines", ["false", "true"])),
   Frames: h("div", {},
-    gallery("frame", FRAMES, name => `lines=Hi&${look}&height=72&effect=fade&repeat=false&background=101114&frame=${name}`),
+    gallery("frame", FRAMES, name => `lines=Hi&${look}&height=72&effect=fade&repeat=false&background=17194a&frame=${name}`),
     text("title", "Window title", "readme.md")),
   Colors: h("div", {}, themes(), section("Your colors", gradient()),
-    text("color", "Text color", "c6f432,38e1ff"), text("background", "Background", "none or 101114")),
+    text("color", "Text color", "ffb000,7fe7dc"), text("background", "Background", "none or 17194a")),
   Layout: h("div", {},
     select("font", "Font", FONTS),
     slider("size", "Size", 8, 72),
@@ -51,8 +51,8 @@ const editor = tabs({
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
 document.getElementById("actions")!.append(
-  button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), color: "c6f432,38e1ff" }), "primary"),
+  button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), color: "ffb000,7fe7dc" }), "primary"),
   button("Reset", () => load(EXAMPLES.Portfolio)));
-document.getElementById("app")!.append(editor, preview());
+document.getElementById("app")!.append(preview(), editor);
 hero(document.getElementById("loom") as HTMLCanvasElement);
 load(EXAMPLES.Portfolio);

@@ -13,5 +13,5 @@ export function tabs(panels: Record<string, Node>) {
     }
   };
   open(entries[0].name);
-  return h("div", { className: "editor card" }, h("nav", {}, ...entries.map(e => e.tab)), ...entries.map(e => e.panel));
+  return h("div", { className: "editor" }, h("nav", {}, ...entries.map(e => e.tab)), ...entries.map(e => e.panel));
 }
