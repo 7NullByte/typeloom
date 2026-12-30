@@ -5,11 +5,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from loom import respond
 
 class handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        status, body = respond(urlsplit(self.path).query)
+    def do_GET(self, body=True):
+        status, headers, data = respond(urlsplit(self.path).query, self.headers.get("If-None-Match", ""))
         self.send_response(status)
-        self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
-        self.send_header("Cache-Control", "public, max-age=86400, s-maxage=86400" if status == 200 else "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; font-src data:")
+        for name, value in headers.items():
+            self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body.encode())
+        if body:
+            self.wfile.write(data)
+
+    def do_HEAD(self):
+        handler.do_GET(self, body=False)

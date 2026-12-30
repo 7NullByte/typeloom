@@ -2,29 +2,35 @@
 
 <img src="docs/banner.svg" alt="Typeloom: animated text for your README"/>
 
-**[Open the builder](https://typeloom.vercel.app)** · [Effects](#effects) · [Frames](#frames) · [Parameters](#parameters)
+**[Open the builder](https://typeloom-eight.vercel.app)** · [Quick start](#quick-start) · [Effects](#effects) · [Frames](#frames) · [API](#api)
+
+![Python](docs/lang-python.svg) ![TypeScript](docs/lang-typescript.svg) ![HTML](docs/lang-html.svg) ![CSS](docs/lang-css.svg)
 
 </div>
 
-## ![Languages](docs/title-languages.svg)
-
-![Python](docs/lang-python.svg) ![JavaScript](docs/lang-javascript.svg) ![HTML](docs/lang-html.svg) ![CSS](docs/lang-css.svg)
-
-Animated SVG text for any README: 21 effects, 13 animated frames, 14 themes. Build it in the browser, copy one line.
+Animated SVG text for any README: **21 effects, 14 animated frames, 14 themes, 10 fonts**. Build it in the browser or write the link by hand. Nothing to install and no JavaScript in your README.
 
 <a id="quick-start"></a>
 
 ## ![Quick start](docs/title-quick-start.svg)
 
+Paste one line into your README:
+
 ```markdown
 ![Typing SVG](https://typeloom-eight.vercel.app/api/type?lines=Hello;World&center=true&width=600&color=8b5cf6)
 ```
 
-Mix an effect with a frame:
+Then mix and match:
 
-```markdown
-![Typing SVG](https://typeloom-eight.vercel.app/api/type?lines=Hello;World&effect=assemble&frame=orbit&center=true&width=600)
-```
+| Goal | Add to the link |
+|---|---|
+| Another effect and frame | `&effect=assemble&frame=orbit` |
+| A ready-made look | `&theme=matrix&frame=terminal` |
+| A gradient | `&color=8b5cf6,22d3ee` |
+| All lines stay on screen | `&multiline=true` |
+| Play once and stop | `&repeat=false` |
+
+Use `%2B` for `+`, `%23` for `#` and `%26` for `&` inside your text.
 
 <a id="effects"></a>
 
@@ -46,7 +52,7 @@ Mix an effect with a frame:
 
 ## ![Frames](docs/title-frames.svg)
 
-13 frames. Pick one with `frame=`.
+14 frames. Pick one with `frame=`. The default is `none`.
 
 <table>
 <tr><td align="center"><img src="docs/frame-terminal.svg" width="390" alt="terminal"/><br/><code>terminal</code><br/><sub>window dots</sub></td><td align="center"><img src="docs/frame-window.svg" width="390" alt="window"/><br/><code>window</code><br/><sub>title bar</sub></td></tr>
@@ -55,35 +61,87 @@ Mix an effect with a frame:
 <tr><td align="center"><img src="docs/frame-orbit.svg" width="390" alt="orbit"/><br/><code>orbit</code><br/><sub>comets circle the edge</sub></td><td align="center"><img src="docs/frame-ants.svg" width="390" alt="ants"/><br/><code>ants</code><br/><sub>marching dashes</sub></td></tr>
 <tr><td align="center"><img src="docs/frame-marquee.svg" width="390" alt="marquee"/><br/><code>marquee</code><br/><sub>theater bulbs</sub></td><td align="center"><img src="docs/frame-circuit.svg" width="390" alt="circuit"/><br/><code>circuit</code><br/><sub>pulses on traces</sub></td></tr>
 <tr><td align="center"><img src="docs/frame-blueprint.svg" width="390" alt="blueprint"/><br/><code>blueprint</code><br/><sub>grid and dimension line</sub></td><td align="center"><img src="docs/frame-aurora.svg" width="390" alt="aurora"/><br/><code>aurora</code><br/><sub>drifting lights</sub></td></tr>
-<tr><td align="center"><img src="docs/frame-equalizer.svg" width="390" alt="equalizer"/><br/><code>equalizer</code><br/><sub>dancing bars</sub></td></tr>
+<tr><td align="center"><img src="docs/frame-equalizer.svg" width="390" alt="equalizer"/><br/><code>equalizer</code><br/><sub>dancing bars</sub></td><td align="center"><img src="docs/frame-film.svg" width="390" alt="film"/><br/><code>film</code><br/><sub>rolling film strip</sub></td></tr>
 </table>
 
 <a id="parameters"></a>
 
 ## ![Parameters](docs/title-parameters.svg)
 
-| Name | Value |
+| Name | Default | Value |
+|---|---|---|
+| `lines` | `Hello, world!` | up to 12 texts, 80 characters each |
+| `separator` | `;` | what splits `lines` |
+| `effect` | `type` | see [Effects](#effects) |
+| `frame` | `none` | see [Frames](#frames) |
+| `theme` | `dark` | dark, light, matrix, ocean, sunset, candy, dracula, nord, gold, lava, mint, rose, violet, paper |
+| `color` | from theme | hex; up to 8 separated by commas make a gradient |
+| `background` | from theme with a frame, else `none` | hex or `none` |
+| `font` | `Fira Code` | Fira Code, JetBrains Mono, IBM Plex Mono, Space Mono, Source Code Pro, Roboto Mono, Courier Prime, Ubuntu Mono, VT323, Press Start 2P |
+| `size` | `24` | 8 to 72 |
+| `weight` | `500` | 100 to 900 |
+| `width` | `600` | 100 to 1600 |
+| `height` | automatic | 20 to 800 |
+| `duration` | `2000` | 200 to 20000 ms |
+| `pause` | `1000` | 0 to 20000 ms |
+| `cursor` | `bar` | bar, block, line, none (`type` effect only) |
+| `title` | `readme.md` | text on the `window` frame |
+| `align` | left | `right` |
+| `center`, `vCenter`, `multiline` | `false` | `true` or `false` |
+| `repeat` | `true` | `true` or `false` |
+| `download` | `false` | `true` saves the SVG as a file |
+| `format` | SVG | `json` returns errors as JSON |
+
+<a id="api"></a>
+
+## ![API](docs/title-api.svg)
+
+| Endpoint | Returns |
 |---|---|
-| `lines` | texts separated by `;` (up to 12) |
-| `effect` | type, fade, slide, drop, scan, wave, bounce, blink, glitch, neon, rainbow, assemble, rain, domino, decode, split, laser, liquid, stitch, echo, shimmer |
-| `frame` | none, terminal, window, card, glow, crt, hud, orbit, ants, marquee, circuit, blueprint, aurora, equalizer |
-| `theme` | dark, light, matrix, ocean, sunset, candy, dracula, nord, gold, lava, mint, rose, violet, paper |
-| `color` | hex; several separated by commas make a gradient |
-| `background` | hex or none |
-| `font` | Fira Code, JetBrains Mono, IBM Plex Mono, Space Mono, Source Code Pro, Roboto Mono, Courier Prime, Ubuntu Mono, VT323, Press Start 2P |
-| `size`, `weight`, `width`, `height` | numbers |
-| `duration`, `pause` | milliseconds |
-| `title` | text on the `window` frame |
-| `align` | right (use `center=true` for the middle) |
-| `cursor` | bar, block, line, none |
-| `multiline`, `center`, `vCenter`, `repeat` | true or false |
+| `GET /api/type` | the animated SVG |
+| `HEAD /api/type` | headers only |
+| `GET /api/meta` | JSON with every effect, frame, theme, font and limit |
+
+- Responses carry an `ETag`, so an unchanged image answers `304`.
+- CORS is open, so you can `fetch` the SVG from any site.
+- Bad input returns `400` with the error drawn as an image, or as JSON:
+
+```bash
+curl "https://typeloom-eight.vercel.app/api/type?size=999&format=json"
+```
+
+```json
+{ "error": "size is 8 to 72", "param": "size" }
+```
 
 <a id="run-it"></a>
 
 ## ![Run it](docs/title-run-it.svg)
 
+The API and renderer are Python (standard library only). The builder is `index.html` with TypeScript.
+
 ```bash
-python tools/serve.py   # http://localhost:8000
-python -m unittest
-python tools/make_docs.py   # rebuild the README images
+python tools/serve.py        # http://localhost:8000
+python -m unittest discover
+python tools/make_docs.py    # rebuild the README images
 ```
+
+After editing `app.ts`, rebuild `app.js` (needs Node):
+
+```bash
+npm run compile
+```
+
+```text
+index.html   builder page
+app.ts       builder code, compiled to app.js
+style.css    styles
+loom.py      renderer
+api/         Vercel functions
+tools/       local server and README images
+tests/       tests
+```
+
+Deploy: import the repo on Vercel, no settings needed.
+
+Language badges made with [Sigilry](https://github.com/7NullByte/sigilry). Code license: MIT. Logos belong to their owners.

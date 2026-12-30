@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "compile": "esbuild app.ts --target=es2022 --outfile=app.js",
+    "typecheck": "tsc --noEmit --strict --target es2022 --lib es2022,dom,dom.iterable app.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

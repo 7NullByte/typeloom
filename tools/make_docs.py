@@ -18,7 +18,7 @@ cursor = ('<rect x="695" y="62" width="14" height="70" fill="#ffc93c">'
           '<animate attributeName="opacity" values="1;0" calcMode="discrete" dur="1s" repeatCount="indefinite"/></rect>')
 art("banner", 900, 240, f'<g stroke="#1b2142">{grid}</g>' + word(215, 62, "TYPELOOM", 10, "#ffc93c") + cursor
     + word(245, 170, "ANIMATED TEXT FOR YOUR README", 2, "#eef1f7"))
-for title in ("Languages", "Quick start", "Effects", "Frames", "Parameters", "Run it"):
+for title in ("Languages", "Quick start", "Effects", "Frames", "Parameters", "API", "Run it"):
     art("title-" + title.lower().replace(" ", "-"), 900, 52, word(20, 12, title, 4, "#ffc93c"))
 
 import sys

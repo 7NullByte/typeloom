@@ -1,4 +1,4 @@
-import base64, re
+import base64, hashlib, json, re
 from functools import lru_cache
 from html import escape
 from urllib.parse import parse_qs, quote
@@ -8,36 +8,47 @@ FONTS = {"Fira Code": .6, "JetBrains Mono": .6, "IBM Plex Mono": .6, "Space Mono
 EFFECTS = ("type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow",
            "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer")
 FRAMES = ("none", "terminal", "window", "card", "glow",
-          "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer")
-
+          "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer", "film")
 PAD = {"crt": (14, 10), "hud": (22, 10), "orbit": (10, 6), "ants": (10, 6), "marquee": (24, 18),
-       "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18)}
+       "circuit": (34, 14), "blueprint": (18, 14), "aurora": (10, 8), "equalizer": (10, 18), "film": (12, 16)}
 SCRAMBLE = "#$%&*+<>?/=01XZ"
+DISCRETE = 'calcMode="discrete"'
+CURSORS = ("bar", "block", "line", "none")
+NUMBERS = {"size": (24, 8, 72), "weight": (500, 100, 900), "width": (600, 100, 1600),
+           "height": (None, 20, 800), "duration": (2000, 200, 20000), "pause": (1000, 0, 20000)}
+CONTROL = re.compile("[\x00-\x1f\ud800-\udfff\ufffe\uffff]")
 PER_LETTER = ("assemble", "rain", "domino", "decode")
 THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix": ("39ff14", "001400"),
           "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
           "dracula": ("bd93f9", "282a36"), "nord": ("88c0d0", "2e3440"), "gold": ("ffd166", "1c1500"), "lava": ("ff6b6b", "2b0a0a"),
           "mint": ("5eead4", "06281f"), "rose": ("fda4af", "3a0d1f"), "violet": ("a78bfa", "17102e"), "paper": ("3b2f2f", "f5efe0")}
 
-def number(q, key, default, low, high):
+class ParamError(ValueError):
+    def __init__(self, param, message):
+        super().__init__(message)
+        self.param = param
+
+def number(q, key, default=None):
+    fallback, low, high = NUMBERS[key]
     try:
-        value = int(q.get(key) or default)
+        value = int(q.get(key) or (fallback if default is None else default))
     except ValueError:
-        raise ValueError(f"{key} must be a number")
-    if not low <= value <= high:
-        raise ValueError(f"{key} is {low} to {high}")
+        raise ParamError(key, f"{key} must be a number")
+    if q.get(key) and not low <= value <= high:
+        raise ParamError(key, f"{key} is {low} to {high}")
     return value
 
 def pick(q, key, options, default):
     value = q.get(key) or default
-    if value not in options:
-        raise ValueError(f"unknown {key}")
-    return value
+    for option in options:
+        if option.lower() == value.lower():
+            return option
+    raise ParamError(key, f"unknown {key}")
 
-def colour(value):
+def colour(value, key="color"):
     value = value.lstrip("#")
     if not re.fullmatch(r"[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}", value):
-        raise ValueError("colors are hex, like ff79c6")
+        raise ParamError(key, "colors are hex, like ff79c6")
     return "#" + value
 
 @lru_cache(maxsize=64)
@@ -50,25 +61,26 @@ def font_css(font, weight, text):
         data = base64.b64encode(urlopen(src, timeout=4).read()).decode()
         return f"@font-face{{font-family:'{font}';src:url(data:font/woff2;base64,{data})}}"
     except (OSError, AttributeError):
-        return ""
+        return ""  # falls back to the system monospace
 
 def render(query, embed=True):
     q = {k: v[0] for k, v in parse_qs(query[:3000]).items()}
-    lines = [l[:80] for l in (q.get("lines") or "Hello, world!").split(";") if l][:12] or [" "]
+    parts = (q.get("lines") or "Hello, world!").split(q.get("separator") or ";")
+    lines = [l for l in (CONTROL.sub("", p)[:80] for p in parts) if l][:12] or [" "]
     font = pick(q, "font", FONTS, "Fira Code")
     effect, frame = pick(q, "effect", EFFECTS, "type"), pick(q, "frame", FRAMES, "none")
     theme = THEMES[pick(q, "theme", THEMES, "dark")]
-    size, weight = number(q, "size", 24, 8, 72), number(q, "weight", 500, 100, 900)
-    width = number(q, "width", 600, 100, 1600)
-    typing = number(q, "duration", 2000, 200, 20000) / 1000
-    pause = number(q, "pause", 1000, 0, 20000) / 1000
+    size, weight = number(q, "size"), number(q, "weight")
+    width = number(q, "width")
+    typing = number(q, "duration") / 1000
+    pause = number(q, "pause") / 1000
     keep = q.get("multiline") == "true"
     loop = q.get("repeat") != "false"
     top = 28 if frame in ("terminal", "window") else 0
     px, py = PAD.get(frame, (0, 0))
     top += py
     row = round(size * 1.5)
-    height = number(q, "height", (row * len(lines) if keep else row) + 20 + top + py, 20, 800)
+    height = number(q, "height", (row * len(lines) if keep else row) + 20 + top + py)
     ink = [colour(c) for c in (q.get("color") or theme[0]).split(",")][:8]
     paint = "url(#ink)" if len(ink) > 1 else ink[0]
     background = q.get("background") or (theme[1] if frame != "none" else "none")
@@ -107,22 +119,22 @@ def render(query, embed=True):
             if not keep and (loop or n < len(lines) - 1):
                 frames += [(end - typing / 2 + typing / 2 * i / steps, (steps - i) * cw) for i in range(steps + 1)]
             defs += (f'<clipPath id="c{n}"><rect x="{x:g}" y="{y - size:g}" height="{size * 1.4:g}" width="0">'
-                     f'{animate("width", frames, chr(99) + "alcMode=" + chr(34) + "discrete" + chr(34))}</rect></clipPath>')
-            caret = q.get("cursor") or "bar"
+                     f'{animate("width", frames, DISCRETE)}</rect></clipPath>')
+            caret = pick(q, "cursor", CURSORS, "bar")
             piece = ""
             if caret != "none":
-                w, h, dy = {"bar": (2, size, -size * .85), "block": (cw, size, -size * .85), "line": (cw, 3, 2)}.get(caret, (2, size, -size * .85))
+                w, h, dy = {"bar": (2, size, -size * .85), "block": (cw, size, -size * .85), "line": (cw, 3, 2)}[caret]
                 until = start + slot if keep and n < len(lines) - 1 else end
-                piece = (f'<g opacity="0">{animate("opacity", [(0, 0), (start, 1), (until, 0)] if start else [(0, 1), (until, 0)], chr(99) + "alcMode=" + chr(34) + "discrete" + chr(34))}'
+                piece = (f'<g opacity="0">{animate("opacity", [(0, 0), (start, 1), (until, 0)] if start else [(0, 1), (until, 0)], DISCRETE)}'
                          f'<rect y="{y + dy:g}" width="{w:g}" height="{h:g}" fill="{ink[0]}" x="{x:g}">'
-                         f'{animate("x", [(t, x + v) for t, v in frames], chr(99) + "alcMode=" + chr(34) + "discrete" + chr(34))}'
+                         f'{animate("x", [(t, x + v) for t, v in frames], DISCRETE)}'
                          '<animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.9s" repeatCount="indefinite"/></rect></g>')
             body += f'<g clip-path="url(#c{n})">{text}{visible if not keep else ""}</g>{piece}'
             continue
         fade = min(typing / 2, .8)
         out = [] if keep or (not loop and n == len(lines) - 1) else [(end - fade, 1), (end, 0)]
         alpha = animate("opacity", [(0, 0), (start, 0), (start + fade, 1), *out])
-        if effect in PER_LETTER + ("split", "laser", "liquid", "stitch"):
+        if effect in PER_LETTER + ("split", "laser", "liquid", "stitch"):  # these draw their own entrance
             alpha = animate("opacity", [(0, 0), (start, 0), (start + .05, 1), *out])
 
         def move(kind, begin, length, values, extra=""):
@@ -167,7 +179,7 @@ def render(query, embed=True):
                 cx = x + i * cw
                 begin, length = start + typing * .6 * i / len(line), typing * .4
                 glyph = f'<text x="{cx:g}" y="{y:g}" fill="{paint}">{escape(c)}</text>'
-                if effect == "assemble":
+                if effect == "assemble":  # letters fly in from scattered places
                     dx, dy = ((i * 73 + n * 29) % 97 - 48) * size / 12, ((i * 41) % 53 - 26) * size / 18
                     parts.append(f'<g>{move("translate", begin, length, [f"{dx:g} {dy:g}", f"{-dx / 12:g} {-dy / 12:g}", "0 0"])}{glyph}</g>')
                     continue
@@ -178,7 +190,7 @@ def render(query, embed=True):
                 elif effect == "domino":
                     turn = move("rotate", begin, length, [f"{a} {cx:g} {y:g}" for a in (-90, 12, -5, 0)])
                     parts.append(f'<g opacity="0">{shown}{turn}{glyph}</g>')
-                else:
+                else:  # decode: random symbols settle into the real letter
                     settle = begin + length
                     for k in range(3):
                         fake = SCRAMBLE[(i * 7 + k * 5 + n) % len(SCRAMBLE)]
@@ -187,28 +199,28 @@ def render(query, embed=True):
                     real = animate("opacity", [(0, 0), (settle, 1)], 'calcMode="discrete"')
                     parts.append(f'<g opacity="0">{real}{glyph}</g>')
             text = "".join(parts)
-        elif effect == "split":
+        elif effect == "split":  # two halves slide in from opposite sides
             halves = ""
             for name, cy, side in (("u", y - size * 1.1, -1), ("d", y - size * .35, 1)):
                 url = clip(name, f'<rect x="0" y="{cy:g}" width="{width}" height="{size * .75:g}"/>')
                 slide = move("translate", start, typing * .6, [f"{side * width / 2:g} 0", f"{-side * 6} 0", "0 0"])
                 halves += f'<g clip-path="{url}"><g>{slide}{text}</g></g>'
             text = halves
-        elif effect == "laser":
+        elif effect == "laser":  # a beam burns the line in
             wipe = animate("width", [(0, 0), (start, 0), (start + typing, long)])
             url = clip("l", f'<rect x="{x:g}" y="{y - size:g}" height="{size * 1.4:g}" width="0">{wipe}</rect>')
             beam = animate("x", [(0, x), (start, x), (start + typing, x + long)])
             on = animate("opacity", [(0, 0), (start, 1), (start + typing, 0)], 'calcMode="discrete"')
             text = (f'<g clip-path="{url}">{text}</g><rect x="{x:g}" y="{y - size * 1.1:g}" width="3" height="{size * 1.5:g}" fill="#fff" '
                     f'opacity="0" style="filter:drop-shadow(0 0 6px {ink[-1]})">{beam}{on}</rect>')
-        elif effect == "liquid":
+        elif effect == "liquid":  # outline fills up with a moving wave
             step = size * 2
             wave = f"M{x - step * 2:g} 0" + f"q{step / 4:g} {-size / 4:g} {step / 2:g} 0t{step / 2:g} 0" * (int(long / step) + 4)
             rise = move("translate", start, typing, [f"0 {y + size * .5:g}", f"0 {y - size * 1.2:g}"])
             url = clip("w", f'<path d="{wave}V{size * 3}H{x - step * 2:g}Z">{rise}<animate attributeName="d" dur="2s" repeatCount="indefinite" '
                             f'values="{wave}V{size * 3}H{x - step * 2:g}Z;{wave.replace(f" {-size / 4:g} ", f" {size / 4:g} ", )}V{size * 3}H{x - step * 2:g}Z;{wave}V{size * 3}H{x - step * 2:g}Z"/></path>')
             text = text.replace(f'fill="{paint}"', f'fill="none" stroke="{ink[0]}" stroke-width="1"') + f'<g clip-path="{url}">{text}</g>'
-        elif effect == "stitch":
+        elif effect == "stitch":  # the outline is sewn first, then filled
             sew = animate("stroke-dashoffset", [(0, size * 6), (start, size * 6), (start + typing * .8, 0)])
             flood = animate("fill-opacity", [(0, 0), (start + typing * .6, 0), (start + typing, 1)])
             text = text.replace(f'fill="{paint}"', f'fill="{paint}" fill-opacity="0" stroke="{ink[0]}" stroke-width="1" stroke-dasharray="{size * 6}"').replace("</text>", sew + flood + "</text>")
@@ -231,11 +243,11 @@ def render(query, embed=True):
     if len(ink) > 1:
         stops = "".join(f'<stop offset="{i / (len(ink) - 1):g}" stop-color="{c}"/>' for i, c in enumerate(ink))
         defs += f'<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" x2="{width}">{stops}</linearGradient>'
-    back = "" if background == "none" else f'<rect width="{width}" height="{height}" rx="{0 if frame == "none" else 10}" fill="{colour(background)}"/>'
+    back = "" if background == "none" else f'<rect width="{width}" height="{height}" rx="{0 if frame == "none" else 10}" fill="{colour(background, "background")}"/>'
     if frame in ("terminal", "window"):
         back += "".join(f'<circle cx="{18 + i * 18}" cy="15" r="5" fill="{c}"/>' for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f")))
     if frame == "window":
-        back += (f'<text x="{width / 2:g}" y="19" text-anchor="middle" fill="#8b949e" style="font-size:12px">{escape((q.get("title") or "readme.md")[:40])}</text>'
+        back += (f'<text x="{width / 2:g}" y="19" text-anchor="middle" fill="#8b949e" style="font-size:12px">{escape(CONTROL.sub("", q.get("title") or "readme.md")[:40])}</text>'
                  f'<rect y="28" width="{width}" height="1" fill="#8b949e" opacity=".3"/>')
     if frame == "glow":
         back += (f'<rect x="3" y="3" width="{width - 6}" height="{height - 6}" rx="10" fill="none" stroke="{ink[-1]}" stroke-width="2" '
@@ -269,7 +281,7 @@ def decorate(frame, back, w, h, ink):
     elif frame == "hud":
         for x, y, dx, dy in ((6, 6, 1, 1), (w - 6, 6, -1, 1), (6, h - 6, 1, -1), (w - 6, h - 6, -1, -1)):
             back += f'<path d="M{x} {y + 14 * dy}V{y}H{x + 14 * dx}" fill="none" stroke="{b}" stroke-width="2">{loop_anim("stroke-opacity", "1;.3;1", 2)}</path>'
-        back += f'<circle cx="{w - 16}" cy="16" r="3" fill="#ff3b30">{loop_anim("opacity", "1;0", 1, chr(99) + "alcMode=" + chr(34) + "discrete" + chr(34))}</circle>'
+        back += f'<circle cx="{w - 16}" cy="16" r="3" fill="#ff3b30">{loop_anim("opacity", "1;0", 1, DISCRETE)}</circle>'
     elif frame == "marquee":
         spots = [(x, y) for x in range(10, w - 5, 22) for y in (9, h - 9)] + [(x, y) for y in range(31, h - 20, 22) for x in (10, w - 10)]
         for x, y in spots:
@@ -292,10 +304,38 @@ def decorate(frame, back, w, h, ink):
             tall = 4 + k * 7 % 11
             back += (f'<rect x="{x}" y="{h - 4}" width="5" height="4" fill="{a if k % 2 else b}" opacity=".8">'
                      f'{loop_anim("height", f"3;{tall};3", .6 + k % 5 * .13)}{loop_anim("y", f"{h - 3};{h - tall};{h - 3}", .6 + k % 5 * .13)}</rect>')
+    elif frame == "film":
+        for strip, y, shift in ((0, 4, 18), (h - 15, h - 11, -18)):
+            holes = "".join(f'<rect x="{x}" y="{y}" width="9" height="7" rx="2" fill="{b}" opacity=".85"/>' for x in range(-18, w + 18, 18))
+            back += (f'<rect y="{strip}" width="{w}" height="15" fill="#000" opacity=".55"/><g>{holes}'
+                     f'<animateTransform attributeName="transform" type="translate" values="0 0;{shift} 0" dur="1.2s" repeatCount="indefinite"/></g>')
     return back, front
 
-def respond(query):
+CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800"
+SHARED = {"Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff"}
+
+def respond(query, if_none_match="", embed=True):
+    q = {k: v[0] for k, v in parse_qs(query[:3000]).items()}
+    status, kind = 200, "image/svg+xml; charset=utf-8"
     try:
-        return 200, render(query)
-    except ValueError as error:
-        return 400, render("lines=" + quote(f"error: {error}") + "&color=ff5555&repeat=false", embed=False)
+        body = render(query, embed)
+    except ParamError as error:
+        status = 400
+        if q.get("format") == "json":
+            kind, body = "application/json", json.dumps({"error": str(error), "param": error.param})
+        else:
+            body = render("lines=" + quote(f"error: {error}") + "&color=ff5555&repeat=false", embed=False)
+    data = body.encode()
+    etag = f'"{hashlib.sha1(data).hexdigest()}"'
+    headers = {**SHARED, "Content-Type": kind, "ETag": etag, "Cache-Control": CACHE if status == 200 else "no-store",
+               "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src data:"}
+    if q.get("download") == "true":
+        headers["Content-Disposition"] = 'attachment; filename="typeloom.svg"'
+    if status == 200 and if_none_match.removeprefix("W/") == etag:
+        return 304, headers, b""
+    return status, headers, data
+
+def meta():
+    body = json.dumps({"effects": EFFECTS, "frames": FRAMES, "themes": THEMES, "fonts": list(FONTS),
+                       "cursors": CURSORS, "numbers": NUMBERS}).encode()
+    return 200, {**SHARED, "Content-Type": "application/json", "Cache-Control": CACHE}, body
