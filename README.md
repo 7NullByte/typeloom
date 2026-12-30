@@ -178,36 +178,4 @@ curl "https://typeloom-eight.vercel.app/api/type?size=999&format=json"
 { "error": "size is 8 to 72", "param": "size" }
 ```
 
-<a id="run-it"></a>
-
-## ![Run it](docs/title-run-it.svg)
-
-The API and renderer are Python (standard library only). The builder is `index.html` with TypeScript components.
-
-```bash
-python tools/serve.py        # http://localhost:8000
-python -m unittest discover
-python tools/make_docs.py    # rebuild the README images
-```
-
-After a push to `main`, GitHub Actions rebuilds `dist/app.js` and commits it. To build it locally (needs Node):
-
-```bash
-npm install
-npm run compile
-```
-
-```text
-index.html   builder page
-src/         builder components in TypeScript
-dist/        compiled builder
-style.css    styles
-loom.py      renderer
-api/         Vercel functions
-tools/       local server and README images
-tests/       tests
-```
-
-Deploy: import the repo on Vercel, no settings needed.
-
 Language badges made with [Sigilry](https://github.com/7NullByte/sigilry). Code license: MIT. Logos belong to their owners.
