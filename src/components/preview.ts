@@ -29,8 +29,8 @@ export function preview() {
   const copy = () => navigator.clipboard.writeText(code.value).then(() => toast("Copied"), () => code.select());
 
   const download = async () => {
-    const response = await fetch(address(get()));
-    if (!response.ok) return toast("Check your settings");
+    const response = await fetch(address(get())).catch(() => null);
+    if (!response?.ok) return toast("Check your settings");
     h("a", { href: URL.createObjectURL(await response.blob()), download: "typeloom.svg" }).click();
   };
 
@@ -39,12 +39,18 @@ export function preview() {
     timer = setTimeout(show, 250, design);
   });
   document.addEventListener("keydown", event => {
-    if (event.ctrlKey && event.key === "Enter") copy();
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") copy();
   });
 
+  const backdrops = ["Dark", "Light"].map(name => button(name, () => backdrop(name)));
+  const backdrop = (name: string) => {
+    stage.className = `stage ${name.toLowerCase()}`;
+    backdrops.forEach(b => b.setAttribute("aria-pressed", String(b.textContent === name)));
+  };
+  backdrop("Dark");
+
   const tools = h("div", { className: "row" },
-    button("Dark", () => (stage.className = "stage dark")),
-    button("Light", () => (stage.className = "stage light")),
+    ...backdrops,
     button("Replay", () => {
       image.src = "";
       requestAnimationFrame(() => show(get()));
@@ -52,7 +58,8 @@ export function preview() {
 
   const output = h("div", { className: "output" },
     h("div", { className: "segmented" }, ...formats), code,
-    h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download)));
+    h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download)),
+    h("p", { className: "hint", textContent: "Ctrl + Enter (⌘ + Enter) copies the code." }));
 
   return h("section", { className: "preview" }, h("div", { className: "screen" }, stage, tools), output);
 }

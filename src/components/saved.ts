@@ -22,6 +22,7 @@ export function saved() {
     try {
       localStorage.setItem(KEY, JSON.stringify(designs));
     } catch {}
+    if (!designs.length) return list.replaceChildren(h("p", { className: "hint", textContent: "Nothing saved yet. Saved designs stay in this browser." }));
     list.replaceChildren(...designs.map((design, i) =>
       h("div", { className: "row" },
         h("img", { src: address({ ...design }), alt: design.lines }),

@@ -219,8 +219,8 @@
     }));
     const copy = () => navigator.clipboard.writeText(code.value).then(() => toast("Copied"), () => code.select());
     const download = async () => {
-      const response = await fetch(address(get()));
-      if (!response.ok) return toast("Check your settings");
+      const response = await fetch(address(get())).catch(() => null);
+      if (!response?.ok) return toast("Check your settings");
       h("a", { href: URL.createObjectURL(await response.blob()), download: "typeloom.svg" }).click();
     };
     subscribe((design2) => {
@@ -228,13 +228,18 @@
       timer2 = setTimeout(show, 250, design2);
     });
     document.addEventListener("keydown", (event) => {
-      if (event.ctrlKey && event.key === "Enter") copy();
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") copy();
     });
+    const backdrops = ["Dark", "Light"].map((name) => button(name, () => backdrop(name)));
+    const backdrop = (name) => {
+      stage.className = `stage ${name.toLowerCase()}`;
+      backdrops.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === name)));
+    };
+    backdrop("Dark");
     const tools = h(
       "div",
       { className: "row" },
-      button("Dark", () => stage.className = "stage dark"),
-      button("Light", () => stage.className = "stage light"),
+      ...backdrops,
       button("Replay", () => {
         image.src = "";
         requestAnimationFrame(() => show(get()));
@@ -245,7 +250,8 @@
       { className: "output" },
       h("div", { className: "segmented" }, ...formats),
       code,
-      h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download))
+      h("div", { className: "row" }, button("Copy code", copy, "primary"), button("Download SVG", download)),
+      h("p", { className: "hint", textContent: "Ctrl + Enter (\u2318 + Enter) copies the code." })
     );
     return h("section", { className: "preview" }, h("div", { className: "screen" }, stage, tools), output);
   }
@@ -267,6 +273,7 @@
         localStorage.setItem(KEY, JSON.stringify(designs));
       } catch {
       }
+      if (!designs.length) return list.replaceChildren(h("p", { className: "hint", textContent: "Nothing saved yet. Saved designs stay in this browser." }));
       list.replaceChildren(...designs.map((design2, i) => h(
         "div",
         { className: "row" },
@@ -338,7 +345,7 @@
   function themes() {
     const swatches = Object.entries(THEMES).map(([name, [ink, paper]]) => {
       const swatch = button(name, () => set({ theme: name, color: "", background: "" }), "swatch");
-      swatch.style.cssText = `--ink:#${ink};--paper:#${paper}`;
+      swatch.style.cssText = `--fg:#${ink};--paper:#${paper}`;
       return swatch;
     });
     subscribe((design2) => swatches.forEach((s) => s.setAttribute("aria-pressed", String(s.textContent === design2.theme))));
@@ -412,5 +419,17 @@
   );
   document.getElementById("app").append(preview(), editor);
   hero(document.getElementById("loom"));
-  load(EXAMPLES.Portfolio);
+  var LAST = "typeloom-last";
+  var last = EXAMPLES.Portfolio;
+  try {
+    last = JSON.parse(localStorage.getItem(LAST) ?? "null") ?? last;
+  } catch {
+  }
+  subscribe((design2) => {
+    try {
+      localStorage.setItem(LAST, JSON.stringify(design2));
+    } catch {
+    }
+  });
+  load(last);
 })();

@@ -8,7 +8,7 @@ import { gradient, themes } from "./components/themes.js";
 import { toast } from "./components/toast.js";
 import { CURSORS, EFFECTS, EXAMPLES, FONTS, FRAMES } from "./data.js";
 import { button, h, section } from "./dom.js";
-import { load, set } from "./store.js";
+import { load, set, subscribe } from "./store.js";
 import { parse } from "./url.js";
 
 const link = h("input", { placeholder: "Paste a typing SVG link", ariaLabel: "Import link" });
@@ -55,4 +55,16 @@ document.getElementById("actions")!.append(
   button("Reset", () => load(EXAMPLES.Portfolio)));
 document.getElementById("app")!.append(preview(), editor);
 hero(document.getElementById("loom") as HTMLCanvasElement);
-load(EXAMPLES.Portfolio);
+
+// restore the last design after a reload
+const LAST = "typeloom-last";
+let last = EXAMPLES.Portfolio;
+try {
+  last = JSON.parse(localStorage.getItem(LAST) ?? "null") ?? last;
+} catch {}
+subscribe(design => {
+  try {
+    localStorage.setItem(LAST, JSON.stringify(design));
+  } catch {}
+});
+load(last);

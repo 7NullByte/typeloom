@@ -5,7 +5,7 @@ import { set, subscribe } from "../store.js";
 export function themes() {
   const swatches = Object.entries(THEMES).map(([name, [ink, paper]]) => {
     const swatch = button(name, () => set({ theme: name, color: "", background: "" }), "swatch");
-    swatch.style.cssText = `--ink:#${ink};--paper:#${paper}`;
+    swatch.style.cssText = `--fg:#${ink};--paper:#${paper}`;
     return swatch;
   });
   subscribe(design => swatches.forEach(s => s.setAttribute("aria-pressed", String(s.textContent === design.theme))));
