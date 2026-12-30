@@ -36,8 +36,8 @@ class Loom(unittest.TestCase):
     def test_builder_matches_api(self):
         source = (ROOT / "app.ts").read_text(encoding="utf-8")
         for name, values in (("CURSORS", CURSORS), ("EFFECTS", EFFECTS), ("FRAMES", FRAMES), ("THEMES", THEMES), ("FONTS", FONTS)):
-            found = re.search(rf"const {name} = (\[.*?\]);", source).group(1)
-            self.assertEqual(json.loads(found), list(values))
+            found = re.search(rf"const {name} = \[(.*?)\];", source, re.S).group(1)
+            self.assertEqual(re.findall(r'"([^"]*)"', found), list(values))
 
     def test_page_files(self):
         page = (ROOT / "index.html").read_text(encoding="utf-8")

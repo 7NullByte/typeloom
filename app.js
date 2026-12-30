@@ -1,18 +1,110 @@
 const CURSORS = ["bar", "block", "line", "none"];
-const EFFECTS = ["type", "fade", "slide", "drop", "scan", "wave", "bounce", "blink", "glitch", "neon", "rainbow", "assemble", "rain", "domino", "decode", "split", "laser", "liquid", "stitch", "echo", "shimmer"];
-const FRAMES = ["none", "terminal", "window", "card", "glow", "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer", "film"];
-const THEMES = ["light", "dark", "matrix", "ocean", "sunset", "candy", "dracula", "nord", "gold", "lava", "mint", "rose", "violet", "paper"];
-const FONTS = ["Fira Code", "JetBrains Mono", "IBM Plex Mono", "Space Mono", "Source Code Pro", "Roboto Mono", "Courier Prime", "Ubuntu Mono", "VT323", "Press Start 2P"];
+const EFFECTS = [
+  "type",
+  "fade",
+  "slide",
+  "drop",
+  "scan",
+  "wave",
+  "bounce",
+  "blink",
+  "glitch",
+  "neon",
+  "rainbow",
+  "assemble",
+  "rain",
+  "domino",
+  "decode",
+  "split",
+  "laser",
+  "liquid",
+  "stitch",
+  "echo",
+  "shimmer"
+];
+const FRAMES = [
+  "none",
+  "terminal",
+  "window",
+  "card",
+  "glow",
+  "crt",
+  "hud",
+  "orbit",
+  "ants",
+  "marquee",
+  "circuit",
+  "blueprint",
+  "aurora",
+  "equalizer",
+  "film"
+];
+const THEMES = [
+  "light",
+  "dark",
+  "matrix",
+  "ocean",
+  "sunset",
+  "candy",
+  "dracula",
+  "nord",
+  "gold",
+  "lava",
+  "mint",
+  "rose",
+  "violet",
+  "paper"
+];
+const FONTS = [
+  "Fira Code",
+  "JetBrains Mono",
+  "IBM Plex Mono",
+  "Space Mono",
+  "Source Code Pro",
+  "Roboto Mono",
+  "Courier Prime",
+  "Ubuntu Mono",
+  "VT323",
+  "Press Start 2P"
+];
 const $ = (id) => document.getElementById(id);
 const GROUPS = {
-  motion: { duration: [200, 8e3, 2e3], pause: [0, 5e3, 1e3], cursor: CURSORS, repeat: ["true", "false"], multiline: ["false", "true"] },
+  motion: {
+    duration: [200, 8e3, 2e3],
+    pause: [0, 5e3, 1e3],
+    cursor: CURSORS,
+    repeat: ["true", "false"],
+    multiline: ["false", "true"]
+  },
   paint: { color: "8b5cf6,22d3ee", background: "none or 0d1117", frame: FRAMES, title: "readme.md" },
-  layout: { font: FONTS, size: [8, 72, 26], weight: [100, 900, 500], width: [100, 1600, 800], height: "auto", align: ["center", "left", "right"] }
+  layout: {
+    font: FONTS,
+    size: [8, 72, 26],
+    weight: [100, 900, 500],
+    width: [100, 1600, 800],
+    height: "auto",
+    align: ["center", "left", "right"]
+  }
 };
 const EXAMPLES = {
-  Portfolio: { lines: "Building Digital Experiences\nBackend & System Architecture\nTurning Ideas Into Reality\nThink. Build. Improve", color: "a78bfa" },
-  Terminal: { lines: "$ whoami\n> full stack developer\n$ npm run build\n> done in 2s", theme: "matrix", frame: "terminal", multiline: "true", align: "left" },
-  "Neon sign": { lines: "OPEN FOR WORK", effect: "neon", theme: "candy", frame: "glow", font: "Press Start 2P" },
+  Portfolio: {
+    lines: "Building Digital Experiences\nBackend & System Architecture\nTurning Ideas Into Reality\nThink. Build. Improve",
+    color: "a78bfa"
+  },
+  Terminal: {
+    lines: "$ whoami\n> full stack developer\n$ npm run build\n> done in 2s",
+    theme: "matrix",
+    frame: "terminal",
+    multiline: "true",
+    align: "left"
+  },
+  "Neon sign": {
+    lines: "OPEN FOR WORK",
+    effect: "neon",
+    theme: "candy",
+    frame: "glow",
+    font: "Press Start 2P"
+  },
   Gradient: { lines: "Hello, I am NullByte", effect: "scan", color: "8b5cf6,22d3ee", size: "36" },
   Cinema: { lines: "Now showing: my projects", effect: "fade", theme: "gold", frame: "film" },
   Window: { lines: "Code. Coffee. Repeat.", effect: "bounce", theme: "dracula", frame: "window" }
@@ -33,7 +125,10 @@ function toast(text) {
   setTimeout(() => $("toast").classList.remove("on"), 1600);
 }
 function address(design = state) {
-  const p = new URLSearchParams({ lines: design.lines.split("\n").filter(Boolean).join(";"), vCenter: "true" });
+  const p = new URLSearchParams({
+    lines: design.lines.split("\n").filter(Boolean).join(";"),
+    vCenter: "true"
+  });
   for (const key of ["effect", "theme", ...Object.keys(fields)]) {
     if (key !== "align" && String(design[key]) !== String(initial(fields[key]))) p.set(key, design[key]);
   }
@@ -47,18 +142,20 @@ function show() {
   const url = address(), html = `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>`;
   $("preview").src = url;
   $("code").value = { URL: url, HTML: html, Markdown: `![Typing SVG](${url})` }[format];
-  for (const b of $("effects").children) b.setAttribute("aria-pressed", String(b.textContent === state.effect));
+  for (const b of $("effects").children)
+    b.setAttribute("aria-pressed", String(b.textContent === state.effect));
   for (const b of $("frames").children) b.setAttribute("aria-pressed", String(b.textContent === state.frame));
   for (const b of $("themes").children) b.setAttribute("aria-pressed", String(b.textContent === state.theme));
   for (const b of $("formats").children) b.setAttribute("aria-pressed", String(b.textContent === format));
 }
 function set(changes, sync = true) {
   Object.assign(state, changes);
-  if (sync) for (const key of ["lines", ...Object.keys(fields)]) {
-    $(key).value = state[key];
-    const output = $(key).nextSibling;
-    if (output) output.value = state[key];
-  }
+  if (sync)
+    for (const key of ["lines", ...Object.keys(fields)]) {
+      $(key).value = state[key];
+      const output = $(key).nextSibling;
+      if (output) output.value = state[key];
+    }
   clearTimeout(timer);
   timer = setTimeout(show, 250);
 }
@@ -68,24 +165,40 @@ function load(design) {
   state = {};
   set({ ...base, ...design });
 }
-for (const [group, items] of Object.entries(GROUPS)) for (const [key, kind] of Object.entries(items)) {
-  const label = el($(group), "label", { textContent: key });
-  const range = isList(kind) && typeof kind[0] === "number";
-  const input = label.appendChild(Object.assign(document.createElement(isList(kind) && !range ? "select" : "input"), { id: key }));
-  if (range && isList(kind)) {
-    Object.assign(input, { type: "range", min: String(kind[0]), max: String(kind[1]) });
-    el(label, "output");
-  } else if (isList(kind)) kind.forEach((v) => input.add(new Option(String(v))));
-  else input.placeholder = kind;
-  input.oninput = () => set({ [key]: input.value }, range);
-}
+for (const [group, items] of Object.entries(GROUPS))
+  for (const [key, kind] of Object.entries(items)) {
+    const label = el($(group), "label", { textContent: key });
+    const range = isList(kind) && typeof kind[0] === "number";
+    const input = label.appendChild(
+      Object.assign(document.createElement(isList(kind) && !range ? "select" : "input"), { id: key })
+    );
+    if (range && isList(kind)) {
+      Object.assign(input, { type: "range", min: String(kind[0]), max: String(kind[1]) });
+      el(label, "output");
+    } else if (isList(kind))
+      kind.forEach((v) => input.add(new Option(String(v))));
+    else input.placeholder = kind;
+    input.oninput = () => set({ [key]: input.value }, range);
+  }
 for (const name of EFFECTS) {
   const b = button("effects", name, () => set({ effect: name }, false));
-  b.prepend(Object.assign(new Image(), { loading: "lazy", src: `/api/type?lines=Hello&width=160&size=20&center=true&vCenter=true&color=a78bfa&effect=${name}`, alt: "" }));
+  b.prepend(
+    Object.assign(new Image(), {
+      loading: "lazy",
+      src: `/api/type?lines=Hello&width=160&size=20&center=true&vCenter=true&color=a78bfa&effect=${name}`,
+      alt: ""
+    })
+  );
 }
 for (const name of FRAMES) {
   const b = button("frames", name, () => set({ frame: name }));
-  b.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/api/type?lines=Hi&width=160&height=72&size=20&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a&effect=fade&repeat=false&frame=${name}` }));
+  b.prepend(
+    Object.assign(new Image(), {
+      loading: "lazy",
+      alt: "",
+      src: `/api/type?lines=Hi&width=160&height=72&size=20&center=true&vCenter=true&color=ffc93c,5eead4&background=14163a&effect=fade&repeat=false&frame=${name}`
+    })
+  );
 }
 for (const name of THEMES) button("themes", name, () => set({ theme: name, color: "", background: "" }));
 for (const [name, design] of Object.entries(EXAMPLES)) button("examples", name, () => load(design));
@@ -100,7 +213,10 @@ $("import").oninput = () => {
     return;
   }
   if (!p.get("lines")) return;
-  const design = { lines: p.get("lines").split(p.get("separator") || ";").join("\n"), align: p.get("center") === "true" ? "center" : "left" };
+  const design = {
+    lines: p.get("lines").split(p.get("separator") || ";").join("\n"),
+    align: p.get("center") === "true" ? "center" : "left"
+  };
   for (const key of ["effect", "theme", ...Object.keys(fields)]) if (p.get(key)) design[key] = p.get(key);
   if (design.font) design.font = FONTS.find((f) => f.toLowerCase() === design.font.toLowerCase()) || FONTS[0];
   load(design);
@@ -109,14 +225,17 @@ $("import").oninput = () => {
 const tabs = document.querySelectorAll("[data-tab]");
 const openTab = (name) => {
   for (const t of tabs) t.setAttribute("aria-selected", String(t.dataset.tab === name));
-  for (const panel of document.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== name;
+  for (const panel of document.querySelectorAll("[data-panel]"))
+    panel.hidden = panel.dataset.panel !== name;
 };
 for (const t of tabs) t.onclick = () => openTab(t.dataset.tab);
-for (const b of document.querySelectorAll("[data-stage]")) b.onclick = () => $("stage").className = b.dataset.stage;
-for (const b of $("formats").children) b.onclick = () => {
-  format = b.textContent;
-  show();
-};
+for (const b of document.querySelectorAll("[data-stage]"))
+  b.onclick = () => $("stage").className = b.dataset.stage;
+for (const b of $("formats").children)
+  b.onclick = () => {
+    format = b.textContent;
+    show();
+  };
 $("replay").onclick = () => {
   $("preview").src = "";
   requestAnimationFrame(show);
@@ -124,7 +243,10 @@ $("replay").onclick = () => {
 $("reset").onclick = () => load(EXAMPLES.Portfolio);
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 $("random").onclick = () => set({ effect: any(EFFECTS), theme: any(THEMES), color: "", background: "", frame: any(FRAMES) });
-const copy = () => navigator.clipboard.writeText($("code").value).then(() => toast("Copied"), () => $("code").select());
+const copy = () => navigator.clipboard.writeText($("code").value).then(
+  () => toast("Copied"),
+  () => $("code").select()
+);
 $("copy").onclick = copy;
 document.onkeydown = (e) => {
   if (e.ctrlKey && e.key === "Enter") copy();
@@ -132,7 +254,10 @@ document.onkeydown = (e) => {
 $("save").onclick = async () => {
   const response = await fetch(address());
   if (!response.ok) return toast("Check your settings");
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await response.blob()), download: "typeloom.svg" });
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(await response.blob()),
+    download: "typeloom.svg"
+  });
   a.click();
 };
 let saved = [];
@@ -150,10 +275,13 @@ function designs() {
     const row = el($("designs"), "div");
     el(row, "img", { src: address(design), alt: design.lines });
     el(row, "button", { textContent: "Open", onclick: () => load(design) });
-    el(row, "button", { textContent: "Delete", onclick: () => {
-      saved.splice(i, 1);
-      designs();
-    } });
+    el(row, "button", {
+      textContent: "Delete",
+      onclick: () => {
+        saved.splice(i, 1);
+        designs();
+      }
+    });
   });
 }
 $("keep").onclick = () => {
@@ -167,7 +295,15 @@ load(EXAMPLES.Portfolio);
 designs();
 (() => {
   const canvas = $("loom"), g = canvas.getContext("2d");
-  const G = { T: [31, 4, 4, 4, 4, 4, 4], Y: [17, 17, 10, 4, 4, 4, 4], P: [30, 17, 17, 30, 16, 16, 16], E: [31, 16, 16, 30, 16, 16, 31], L: [16, 16, 16, 16, 16, 16, 31], O: [14, 17, 17, 17, 17, 17, 14], M: [17, 27, 21, 21, 17, 17, 17] };
+  const G = {
+    T: [31, 4, 4, 4, 4, 4, 4],
+    Y: [17, 17, 10, 4, 4, 4, 4],
+    P: [30, 17, 17, 30, 16, 16, 16],
+    E: [31, 16, 16, 30, 16, 16, 31],
+    L: [16, 16, 16, 16, 16, 16, 31],
+    O: [14, 17, 17, 17, 17, 17, 14],
+    M: [17, 27, 21, 21, 17, 17, 17]
+  };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let mouse = -999, born = performance.now();
   canvas.onpointermove = (e) => mouse = e.offsetX;
