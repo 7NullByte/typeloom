@@ -8,7 +8,7 @@
 
 </div>
 
-Animated SVG text for any README: **21 effects, 14 animated frames, 14 themes, 10 fonts**. Build it in the browser or write the link by hand. Nothing to install and no JavaScript in your README.
+Animated SVG text for any README: **21 effects, 14 animated frames, 20 themes, 10 fonts**. Build it in the browser or write the link by hand. Nothing to install and no JavaScript in your README.
 
 <a id="quick-start"></a>
 
@@ -74,7 +74,7 @@ Use `%2B` for `+`, `%23` for `#` and `%26` for `&` inside your text.
 | `separator` | `;` | what splits `lines` |
 | `effect` | `type` | see [Effects](#effects) |
 | `frame` | `none` | see [Frames](#frames) |
-| `theme` | `dark` | dark, light, matrix, ocean, sunset, candy, dracula, nord, gold, lava, mint, rose, violet, paper |
+| `theme` | `dark` | dark, light, matrix, ocean, sunset, candy, dracula, nord, gold, lava, mint, rose, violet, paper, cyber, forest, coffee, ice, crimson, mono |
 | `color` | from theme | hex; up to 8 separated by commas make a gradient |
 | `background` | from theme with a frame, else `none` | hex or `none` |
 | `font` | `Fira Code` | Fira Code, JetBrains Mono, IBM Plex Mono, Space Mono, Source Code Pro, Roboto Mono, Courier Prime, Ubuntu Mono, VT323, Press Start 2P |

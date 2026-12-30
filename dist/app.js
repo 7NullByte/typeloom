@@ -38,14 +38,35 @@
   function emit() {
     for (const listener of listeners) listener(design);
   }
+  var past = [];
+  var future = [];
+  var stamp = 0;
+  function remember(wait) {
+    if (Date.now() - stamp > wait) past = [...past.slice(-49), design];
+    stamp = Date.now();
+    future = [];
+  }
   function set(changes) {
+    remember(600);
     design = { ...design, ...changes };
     emit();
   }
   function load(next) {
+    remember(0);
     design = { ...DEFAULTS, ...next };
     emit();
   }
+  function move(from, to) {
+    const next = from.pop();
+    if (!next) return;
+    to.push(design);
+    design = next;
+    stamp = 0;
+    emit();
+  }
+  var undo = () => move(past, future);
+  var redo = () => move(future, past);
+  var forget = () => void (past = []);
 
   // src/components/gallery.ts
   function gallery(key, names, query) {
@@ -206,14 +227,17 @@
     const code = h("textarea", { rows: 4, readOnly: true, ariaLabel: "Code" });
     let format = "Markdown";
     let timer2;
-    const snippet = (url) => format === "URL" ? url : format === "HTML" ? `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>` : `![Typing SVG](${url})`;
+    const snippet = (url) => format === "Auto theme" ? `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${url.replaceAll("&", "&amp;")}">
+  <img src="${address({ ...get(), theme: "light", color: "", background: "" }).replaceAll("&", "&amp;")}" alt="Typing SVG">
+</picture>` : format === "URL" ? url : format === "HTML" ? `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>` : `![Typing SVG](${url})`;
     const show = (design2) => {
       const url = address(design2);
       image.src = url;
       code.value = snippet(url);
       formats.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === format)));
     };
-    const formats = ["Markdown", "HTML", "URL"].map((name) => button(name, () => {
+    const formats = ["Markdown", "HTML", "URL", "Auto theme"].map((name) => button(name, () => {
       format = name;
       show(get());
     }));
@@ -279,6 +303,7 @@
         { className: "row" },
         h("img", { src: address({ ...design2 }), alt: design2.lines }),
         button("Open", () => load(design2)),
+        button("Copy", () => navigator.clipboard.writeText(address(design2)).then(() => toast("Link copied"))),
         button("Delete", () => {
           designs.splice(i, 1);
           draw();
@@ -290,8 +315,26 @@
       draw();
       toast("Saved");
     }, "primary");
+    const backup = button("Export", () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(designs, null, 2)], { type: "application/json" }));
+      h("a", { href: url, download: "typeloom-designs.json" }).click();
+    });
+    const file = h("input", { type: "file", accept: ".json", hidden: true });
+    file.onchange = async () => {
+      try {
+        const data = JSON.parse(await file.files[0].text());
+        const valid = (d) => !!d && typeof d.lines === "string" && Object.values(d).every((v) => typeof v === "string");
+        if (!Array.isArray(data) || !data.every(valid)) throw new Error();
+        designs = [...data, ...designs].slice(0, 12);
+        draw();
+        toast("Imported (up to 12 are kept)");
+      } catch {
+        toast("That file has no designs");
+      }
+      file.value = "";
+    };
     draw();
-    return h("div", {}, keep, list);
+    return h("div", {}, h("div", { className: "row" }, keep, backup, button("Import", () => file.click()), file), list);
   }
 
   // src/components/tabs.ts
@@ -316,7 +359,7 @@
   var FRAMES = ["none", "terminal", "window", "card", "glow", "crt", "hud", "orbit", "ants", "marquee", "circuit", "blueprint", "aurora", "equalizer", "film"];
   var CURSORS = ["bar", "block", "line", "none"];
   var FONTS = ["Fira Code", "JetBrains Mono", "IBM Plex Mono", "Space Mono", "Source Code Pro", "Roboto Mono", "Courier Prime", "Ubuntu Mono", "VT323", "Press Start 2P"];
-  var THEMES = { "light": ["24292f", "ffffff"], "dark": ["f0f6fc", "0d1117"], "matrix": ["39ff14", "001400"], "ocean": ["7fdbff", "07233b"], "sunset": ["ffb86b", "2b0f2e"], "candy": ["ff79c6", "1e1233"], "dracula": ["bd93f9", "282a36"], "nord": ["88c0d0", "2e3440"], "gold": ["ffd166", "1c1500"], "lava": ["ff6b6b", "2b0a0a"], "mint": ["5eead4", "06281f"], "rose": ["fda4af", "3a0d1f"], "violet": ["a78bfa", "17102e"], "paper": ["3b2f2f", "f5efe0"] };
+  var THEMES = { "light": ["24292f", "ffffff"], "dark": ["f0f6fc", "0d1117"], "matrix": ["39ff14", "001400"], "ocean": ["7fdbff", "07233b"], "sunset": ["ffb86b", "2b0f2e"], "candy": ["ff79c6", "1e1233"], "dracula": ["bd93f9", "282a36"], "nord": ["88c0d0", "2e3440"], "gold": ["ffd166", "1c1500"], "lava": ["ff6b6b", "2b0a0a"], "mint": ["5eead4", "06281f"], "rose": ["fda4af", "3a0d1f"], "violet": ["a78bfa", "17102e"], "paper": ["3b2f2f", "f5efe0"], "cyber": ["00f0ff", "12002b"], "forest": ["a7f3a0", "0b1f14"], "coffee": ["e7c9a9", "241710"], "ice": ["1e3a8a", "e8f4ff"], "crimson": ["ff4d6d", "1a0510"], "mono": ["d4d4d4", "111111"] };
   var EXAMPLES = {
     Portfolio: {
       lines: "Building Digital Experiences\nBackend & System Architecture\nTurning Ideas Into Reality\nThink. Build. Improve",
@@ -338,7 +381,13 @@
     },
     Gradient: { lines: "Hello, I am NullByte", effect: "scan", color: "8b5cf6,22d3ee", size: "36" },
     Cinema: { lines: "Now showing: my projects", effect: "fade", theme: "gold", frame: "film" },
-    Window: { lines: "Code. Coffee. Repeat.", effect: "bounce", theme: "dracula", frame: "window" }
+    Window: { lines: "Code. Coffee. Repeat.", effect: "bounce", theme: "dracula", frame: "window" },
+    Cyberpunk: { lines: "SYSTEM ONLINE\nWelcome, visitor", effect: "glitch", theme: "cyber", frame: "hud" },
+    Hacker: { lines: "Decrypting profile...\nAccess granted", effect: "decode", theme: "matrix", frame: "crt" },
+    Space: { lines: "Exploring new ideas", effect: "assemble", theme: "violet", frame: "orbit" },
+    Music: { lines: "Now playing: lo-fi & code", effect: "wave", theme: "sunset", frame: "equalizer" },
+    Blueprint: { lines: "Designing the next thing", effect: "stitch", theme: "ocean", frame: "blueprint" },
+    Coffee: { lines: "Fueled by coffee\nShipping on Fridays", effect: "liquid", theme: "coffee", frame: "card" }
   };
 
   // src/components/themes.ts
@@ -350,6 +399,22 @@
     });
     subscribe((design2) => swatches.forEach((s) => s.setAttribute("aria-pressed", String(s.textContent === design2.theme))));
     return h("div", { className: "swatches" }, ...swatches);
+  }
+  var PRESETS = {
+    Aurora: "22d3ee,a78bfa,f472b6",
+    Fire: "facc15,fb923c,ef4444",
+    Lime: "a3e635,22c55e,14b8a6",
+    Sky: "38bdf8,818cf8",
+    Candy: "f9a8d4,c4b5fd,93c5fd",
+    Gold: "fde68a,f59e0b"
+  };
+  function presets() {
+    const buttons = Object.entries(PRESETS).map(([name, colors]) => {
+      const b = button(name, () => set({ color: colors }), "preset");
+      b.style.backgroundImage = `linear-gradient(90deg, ${colors.split(",").map((c) => "#" + c).join()})`;
+      return b;
+    });
+    return h("div", { className: "row" }, ...buttons);
   }
   function gradient() {
     const first = h("input", { type: "color", value: "#ffb000", ariaLabel: "First color" });
@@ -368,11 +433,19 @@
     toast("Link imported");
   };
   var look = "width=160&size=20&center=true&vCenter=true&color=ffb000,7fe7dc";
+  var count = h("p", { className: "hint" });
+  subscribe((design2) => {
+    const lines = design2.lines.split("\n").filter(Boolean);
+    const longest = Math.max(0, ...lines.map((l) => l.length));
+    count.textContent = `${lines.length}/12 lines \xB7 longest ${longest}/80 characters`;
+    count.classList.toggle("over", lines.length > 12 || longest > 80);
+  });
   var editor = tabs({
     Text: h(
       "div",
       {},
       text("lines", "One line of text per row", "Hello", 6),
+      count,
       section("Examples", h("div", { className: "row" }, ...Object.entries(EXAMPLES).map(([name, design2]) => button(name, () => load(design2))))),
       section("Import", link)
     ),
@@ -396,6 +469,7 @@
       "div",
       {},
       themes(),
+      section("Gradient presets", presets()),
       section("Your colors", gradient()),
       text("color", "Text color", "ffb000,7fe7dc"),
       text("background", "Background", "none or 17194a")
@@ -414,7 +488,13 @@
   });
   var pick = (list) => list[Math.floor(Math.random() * list.length)];
   document.getElementById("actions").append(
-    button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), color: "ffb000,7fe7dc" }), "primary"),
+    button("Surprise me", () => set({ effect: pick(EFFECTS), frame: pick(FRAMES), theme: pick(Object.keys(THEMES)), color: "", background: "" }), "primary"),
+    button("Undo", undo),
+    button("Redo", redo),
+    button("Share", () => {
+      const url = `${location.origin}${location.pathname}#${new URL(address(get())).search}`;
+      navigator.clipboard.writeText(url).then(() => toast("Builder link copied"), () => toast("Copying is blocked"));
+    }),
     button("Reset", () => load(EXAMPLES.Portfolio))
   );
   document.getElementById("app").append(preview(), editor);
@@ -431,5 +511,14 @@
     } catch {
     }
   });
-  load(last);
+  var shared = location.hash && parse(`${location.origin}/${location.hash.slice(1)}`);
+  load(shared || last);
+  if (shared) history.replaceState(null, "", location.pathname);
+  forget();
+  document.addEventListener("keydown", (event) => {
+    const typing = event.target.matches("input, textarea");
+    if (typing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+    event.preventDefault();
+    (event.shiftKey ? redo : undo)();
+  });
 })();

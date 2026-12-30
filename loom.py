@@ -21,7 +21,8 @@ PER_LETTER = ("assemble", "rain", "domino", "decode")
 THEMES = {"light": ("24292f", "ffffff"), "dark": ("f0f6fc", "0d1117"), "matrix": ("39ff14", "001400"),
           "ocean": ("7fdbff", "07233b"), "sunset": ("ffb86b", "2b0f2e"), "candy": ("ff79c6", "1e1233"),
           "dracula": ("bd93f9", "282a36"), "nord": ("88c0d0", "2e3440"), "gold": ("ffd166", "1c1500"), "lava": ("ff6b6b", "2b0a0a"),
-          "mint": ("5eead4", "06281f"), "rose": ("fda4af", "3a0d1f"), "violet": ("a78bfa", "17102e"), "paper": ("3b2f2f", "f5efe0")}
+          "mint": ("5eead4", "06281f"), "rose": ("fda4af", "3a0d1f"), "violet": ("a78bfa", "17102e"), "paper": ("3b2f2f", "f5efe0"),
+          "cyber": ("00f0ff", "12002b"), "forest": ("a7f3a0", "0b1f14"), "coffee": ("e7c9a9", "241710"), "ice": ("1e3a8a", "e8f4ff"), "crimson": ("ff4d6d", "1a0510"), "mono": ("d4d4d4", "111111")}
 
 class ParamError(ValueError):
     def __init__(self, param, message):

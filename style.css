@@ -76,3 +76,6 @@ nav button, .cloth button:not(.primary) { background-color: transparent; }
   .search { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.preset { color: #15172b; border-color: transparent; }
+.over { color: var(--madder); font-weight: 600; }
+.bar { flex-wrap: wrap; }

@@ -12,7 +12,9 @@ export function preview() {
   let timer: ReturnType<typeof setTimeout>;
 
   const snippet = (url: string) =>
-    format === "URL" ? url : format === "HTML" ? `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>` : `![Typing SVG](${url})`;
+    format === "Auto theme"
+      ? `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${url.replaceAll("&", "&amp;")}">\n  <img src="${address({ ...get(), theme: "light", color: "", background: "" }).replaceAll("&", "&amp;")}" alt="Typing SVG">\n</picture>`
+      : format === "URL" ? url : format === "HTML" ? `<img src="${url.replaceAll("&", "&amp;")}" alt="Typing SVG"/>` : `![Typing SVG](${url})`;
 
   const show = (design: Design) => {
     const url = address(design);
@@ -21,7 +23,7 @@ export function preview() {
     formats.forEach(b => b.setAttribute("aria-pressed", String(b.textContent === format)));
   };
 
-  const formats = ["Markdown", "HTML", "URL"].map(name => button(name, () => {
+  const formats = ["Markdown", "HTML", "URL", "Auto theme"].map(name => button(name, () => {
     format = name;
     show(get());
   }));

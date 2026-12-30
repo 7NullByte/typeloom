@@ -12,6 +12,20 @@ export function themes() {
   return h("div", { className: "swatches" }, ...swatches);
 }
 
+const PRESETS: Record<string, string> = {
+  Aurora: "22d3ee,a78bfa,f472b6", Fire: "facc15,fb923c,ef4444", Lime: "a3e635,22c55e,14b8a6",
+  Sky: "38bdf8,818cf8", Candy: "f9a8d4,c4b5fd,93c5fd", Gold: "fde68a,f59e0b",
+};
+
+export function presets() {
+  const buttons = Object.entries(PRESETS).map(([name, colors]) => {
+    const b = button(name, () => set({ color: colors }), "preset");
+    b.style.backgroundImage = `linear-gradient(90deg, ${colors.split(",").map(c => "#" + c).join()})`;
+    return b;
+  });
+  return h("div", { className: "row" }, ...buttons);
+}
+
 export function gradient() {
   const first = h("input", { type: "color", value: "#ffb000", ariaLabel: "First color" });
   const second = h("input", { type: "color", value: "#7fe7dc", ariaLabel: "Second color" });

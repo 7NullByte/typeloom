@@ -27,6 +27,7 @@ export function saved() {
       h("div", { className: "row" },
         h("img", { src: address({ ...design }), alt: design.lines }),
         button("Open", () => load(design)),
+        button("Copy", () => navigator.clipboard.writeText(address(design)).then(() => toast("Link copied"))),
         button("Delete", () => {
           designs.splice(i, 1);
           draw();
@@ -39,6 +40,26 @@ export function saved() {
     toast("Saved");
   }, "primary");
 
+  const backup = button("Export", () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(designs, null, 2)], { type: "application/json" }));
+    h("a", { href: url, download: "typeloom-designs.json" }).click();
+  });
+
+  const file = h("input", { type: "file", accept: ".json", hidden: true });
+  file.onchange = async () => {
+    try {
+      const data = JSON.parse(await file.files![0].text());
+      const valid = (d: unknown) => !!d && typeof (d as Design).lines === "string" && Object.values(d as Design).every(v => typeof v === "string");
+      if (!Array.isArray(data) || !data.every(valid)) throw new Error();
+      designs = [...data, ...designs].slice(0, 12);
+      draw();
+      toast("Imported (up to 12 are kept)");
+    } catch {
+      toast("That file has no designs");
+    }
+    file.value = "";
+  };
+
   draw();
-  return h("div", {}, keep, list);
+  return h("div", {}, h("div", { className: "row" }, keep, backup, button("Import", () => file.click()), file), list);
 }
